@@ -82,8 +82,9 @@ Nel pannello WordPress del cliente (meglio su staging o su una copia locale): **
 Poi salva la sua password in un file leggibile solo da te, nella cartella in cui lavorerai. Su macOS o Linux:
 
 ```bash
-printf "Password: "; stty -echo; read pw; stty echo; echo
-printf '%s' "$pw" > .guide-password; chmod 600 .guide-password; unset pw
+umask 077
+printf "Password: "; stty -echo; IFS= read -r pw; stty echo; echo
+printf '%s' "$pw" > .guide-password; unset pw
 ```
 
 La skill dice a Claude di non leggere né mostrare mai questo file: lo usano direttamente gli script. Non committarlo (è già nel `.gitignore`).
@@ -135,11 +136,26 @@ Puoi anche usare gli script da sola, per esempio `node scripts/doctor.mjs --url 
 
 ## Privacy e sicurezza
 
-- Tutto gira sul tuo computer. L'unico collegamento è verso il tuo sito WordPress: font e icone sono inclusi.
-- Sul sito non viene salvato nulla. Le schermate "Aggiungi nuovo" non vengono mai aperte, perché WordPress crea una bozza appena si caricano.
-- La password resta nel tuo file: gli script la leggono direttamente e non finisce mai in un file di configurazione o in un comando.
-- I dati reali visibili nel pannello (messaggi dai moduli, clienti) vengono sfocati o ritagliati.
-- Quando puoi usa una copia di staging o locale, e alla fine cancella l'account temporaneo.
+**Cosa resta sul tuo computer**
+
+- Tutto gira in locale. Gli script si collegano solo al tuo sito WordPress; font e icone sono inclusi, e Chrome parte con il suo traffico di fondo (aggiornamenti, sincronizzazione, telemetria) disattivato.
+- La password resta nel tuo file. Gli script la leggono direttamente; non finisce mai in un file di configurazione o in un comando, e la skill dice a Claude di non leggerla.
+- Il browser viene comandato attraverso un canale privato, non una porta di rete, e usa un profilo usa e getta che viene cancellato alla fine.
+
+**Cosa succede sul sito**
+
+- Nessun contenuto viene modificato o salvato. Le schermate "Aggiungi nuovo" non vengono mai aperte (WordPress crea una bozza appena si caricano), il salvataggio automatico viene disattivato su ogni schermata e a fine lavoro gli script escono dal sito.
+- Quello che resta è legato all'account temporaneo: le sue preferenze dell'editor e un breve blocco "in modifica" sui contenuti aperti. Cancellato l'account, spariscono.
+- La password viene inviata solo al modulo di accesso sull'indirizzo del tuo sito. Su un indirizzo `http://` non locale gli script si rifiutano di inviarla.
+
+**Cosa devi fare tu**
+
+- Quando puoi usa una copia di staging o locale e un account temporaneo con il ruolo del cliente. Alla fine cancella l'account e il file `.guide-password`.
+- Guarda il PDF prima di inviarlo: gli screenshot mostrano quello che c'è nel pannello. Messaggi e dati dei clienti vengono sfocati o ritagliati, ma cosa è riservato lo sai tu.
+- La cartella `inventory/` creata dalla skill può contenere nomi di persone e clienti. Non committarla.
+- `shots.mjs` è codice: gira sul tuo computer e dentro il pannello già autenticato. Usa quelli che Claude scrive per il tuo sito, e leggi prima di eseguirli quelli ricevuti da altri.
+
+Hai trovato un problema di sicurezza? Segnalalo in privato: vedi [SECURITY.md](SECURITY.md).
 
 ## Limiti
 

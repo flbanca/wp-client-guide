@@ -12,7 +12,7 @@
 import { execSync } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { findChrome, login, openBrowser } from "./lib/browser.mjs";
+import { findChrome, isLocalUrl, login, logout, openBrowser } from "./lib/browser.mjs";
 
 const argv = process.argv.slice(2);
 const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
@@ -79,6 +79,10 @@ if (restRoot) {
   if (plugins.length) check(true, `Plugins detected: ${plugins.join(", ")}`, "", false);
 }
 
+if (siteUp && base.startsWith("http://") && !isLocalUrl(base)) {
+  check(false, "Encrypted connection", "This site is on http://, not https://: a password or login cookie would travel over the network unencrypted. Use the https address or a local copy.", false);
+}
+
 // 3. Login
 const canLogin = cfg.cookieCommand || cfg.cookieFile || cfg.user;
 if (!canLogin) {
@@ -102,6 +106,7 @@ if (!canLogin) {
   } catch (err) {
     check(false, "Login", err.message);
   } finally {
+    await logout(session);
     await session.close();
   }
 }

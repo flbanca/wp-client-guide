@@ -6,6 +6,7 @@ import { execSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { StringDecoder } from "node:string_decoder";
 
 export const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -26,6 +27,16 @@ export function findChrome() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Chrome starts with a throw-away profile and with its own background traffic switched off
+// (updates, sync, telemetry), so the only network activity is the site being captured.
+const CHROME_FLAGS = [
+  "--headless=new", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars",
+  "--disable-extensions", "--disable-sync", "--disable-background-networking", "--disable-component-update",
+  "--disable-default-apps", "--disable-domain-reliability", "--no-pings", "--metrics-recording-only",
+  "--disable-features=Translate,OptimizationHints,MediaRouter,AutofillServerCommunication",
+  "--password-store=basic", "--use-mock-keychain",
+];
+
 /**
  * Starts Chrome and returns a session:
  *   send(method, params)   raw DevTools call
@@ -33,49 +44,82 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  *   goto(url, settleMs)    navigates and waits for the load event
  *   errors                 uncaught page errors seen so far
  *   close()
+ *
+ * Chrome is driven through a private pipe (--remote-debugging-pipe), not a TCP debugging port:
+ * a port on 127.0.0.1 would let any other process or user on the machine take over a browser
+ * that is logged into the client's WordPress.
  */
 export async function openBrowser({ width = 1440, height = 960, scale = 1.5, stepTimeout = 30 } = {}) {
   const chromePath = findChrome();
   if (!chromePath) throw new Error("Chrome not found: install Google Chrome or set CHROME_PATH");
-  const port = 9300 + Math.floor(Math.random() * 600);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "wp-guide-chrome-"));
   const chrome = spawn(chromePath, [
-    "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
-    `--window-size=${width},${height}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "about:blank",
-  ], { stdio: "ignore" });
-
-  let targets;
-  for (let i = 0; i < 80 && !targets; i++) {
-    try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { await sleep(250); }
-  }
-  if (!targets) throw new Error("Chrome did not start");
-  const ws = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
-  await new Promise((r) => ws.addEventListener("open", r));
+    ...CHROME_FLAGS, "--remote-debugging-pipe", `--user-data-dir=${profile}`, `--window-size=${width},${height}`, "about:blank",
+  ], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+  const toChrome = chrome.stdio[3];
+  const fromChrome = chrome.stdio[4];
 
   let seq = 0;
+  let sessionId;
   const pending = new Map();
   const listeners = new Set();
   const errors = [];
-  ws.addEventListener("message", (e) => {
-    const m = JSON.parse(e.data);
+  const write = (msg) => toChrome.write(JSON.stringify(msg) + "\0");
+  const onMessage = (m) => {
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
     if (m.method === "Runtime.exceptionThrown") {
       errors.push((m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 300));
     }
     // Demo edits are never saved: accept "leave page?" dialogs when moving on.
     if (m.method === "Page.javascriptDialogOpening") {
-      ws.send(JSON.stringify({ id: ++seq, method: "Page.handleJavaScriptDialog", params: { accept: true } }));
+      write({ id: ++seq, sessionId, method: "Page.handleJavaScriptDialog", params: { accept: true } });
     }
     for (const l of listeners) l(m);
+  };
+  const decoder = new StringDecoder("utf8");
+  let buffer = "";
+  fromChrome.on("data", (chunk) => {
+    buffer += decoder.write(chunk);
+    let end;
+    while ((end = buffer.indexOf("\0")) !== -1) {
+      const raw = buffer.slice(0, end);
+      buffer = buffer.slice(end + 1);
+      try { onMessage(JSON.parse(raw)); } catch { /* ignore malformed frames */ }
+    }
   });
+  const exited = new Promise((r) => chrome.once("exit", r));
+  toChrome.on("error", () => {});
 
   const timeoutMs = stepTimeout * 1000;
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const send = (method, params = {}, { browserLevel = false } = {}) => new Promise((resolve, reject) => {
     const id = ++seq;
     const timer = setTimeout(() => { pending.delete(id); reject(new Error(`timeout ${method}`)); }, timeoutMs);
     pending.set(id, (m) => { clearTimeout(timer); resolve(m); });
-    ws.send(JSON.stringify({ id, method, params }));
+    write(browserLevel ? { id, method, params } : { id, sessionId, method, params });
   });
+
+  const close = async () => {
+    try { toChrome.end(); } catch {}
+    chrome.kill();
+    await Promise.race([exited, sleep(3000)]);
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {}
+  };
+
+  // Attach to the page that Chrome opened.
+  try {
+    let page;
+    for (let i = 0; i < 40 && !page; i++) {
+      const t = await send("Target.getTargets", {}, { browserLevel: true });
+      page = (t.result?.targetInfos || []).find((x) => x.type === "page");
+      if (!page) await sleep(250);
+    }
+    if (!page) throw new Error("no page target");
+    const attached = await send("Target.attachToTarget", { targetId: page.targetId, flatten: true }, { browserLevel: true });
+    sessionId = attached.result.sessionId;
+  } catch (err) {
+    await close();
+    throw new Error(`Chrome did not start (${err.message}). Path: ${chromePath}`);
+  }
 
   const evaluate = async (expression) => {
     const m = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
@@ -102,13 +146,14 @@ export async function openBrowser({ width = 1440, height = 960, scale = 1.5, ste
   await send("Network.enable");
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
 
-  const close = async () => {
-    try { ws.close(); } catch {}
-    await new Promise((r) => { chrome.once("exit", r); chrome.kill(); setTimeout(r, 3000); });
-    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {}
-  };
-
   return { send, evaluate, goto, errors, close, sleep };
+}
+
+/** True for addresses that never leave this machine or a private network. */
+export function isLocalUrl(url) {
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
+  return host === "localhost" || host === "::1" || /\.(local|test|localhost|internal|lan)$/.test(host)
+    || /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
 }
 
 /** Reads the password from (in order) cfg.passwordFile, the env var cfg.passwordEnv / WP_GUIDE_PASSWORD. */
@@ -137,18 +182,26 @@ export async function login(session, cfg, baseDir = process.cwd()) {
       if (i > 0) await session.send("Network.setCookie", { name: c.slice(0, i), value: c.slice(i + 1), url: base });
     }
   } else if (cfg.user) {
+    if (base.startsWith("http://") && !isLocalUrl(base) && !cfg.allowInsecureHttp) {
+      throw new Error("this site is on http://, so the password would cross the network unencrypted: use its https:// address or a local copy (or set allowInsecureHttp: true in the config if you accept the risk)");
+    }
     const password = resolvePassword(cfg, baseDir);
     if (!password) throw new Error("no password: set passwordFile, or the env var WP_GUIDE_PASSWORD");
     await session.goto(`${base}/wp-login.php`, 500);
+    // The password is typed only into a login form served by the site itself, posting back to the site.
+    // (A redirect to another host, e.g. an SSO page or a hijacked site, must not receive it.)
     const filled = await session.evaluate(`(() => {
+      const origin = ${JSON.stringify(new URL(base).origin)};
+      if (location.origin !== origin) return 'redirected:' + location.origin;
       const u = document.getElementById('user_login'), p = document.getElementById('user_pass'), f = document.getElementById('loginform');
       if (!u || !p || !f) return 'no-form';
-      u.value = ${JSON.stringify(cfg.user)}; p.value = ${JSON.stringify(password)};
-      const r = document.getElementById('rememberme'); if (r) r.checked = true;
+      if (new URL(f.action, location.href).origin !== origin) return 'redirected:' + new URL(f.action, location.href).origin;
       if (document.querySelector('[name="g-recaptcha-response"], .cf-turnstile, #jetpack_protect_answer')) return 'captcha';
+      u.value = ${JSON.stringify(cfg.user)}; p.value = ${JSON.stringify(password)};
       f.submit();
       return 'ok';
     })()`);
+    if (filled.startsWith("redirected:")) throw new Error(`the login page is on another address (${filled.slice(11)}), not on ${new URL(base).origin}: password not sent. Check baseUrl (http vs https, www) or use cookies.`);
     if (filled === "no-form") throw new Error("wp-login.php has no standard login form (custom login URL or security plugin?)");
     if (filled === "captcha") throw new Error("the login form has a captcha: use cookieCommand/cookieFile instead");
     await session.sleep(2500);
@@ -158,6 +211,8 @@ export async function login(session, cfg, baseDir = process.cwd()) {
   } else {
     throw new Error("no login method: set cookieCommand, cookieFile, or user (+ password)");
   }
+  session.loggedInWithPassword = !raw;
+  session.baseUrl = base;
 
   await session.goto(`${base}/wp-admin/`, 500);
   const state = await session.evaluate(`({
@@ -239,6 +294,36 @@ export const READY_EDITOR = `
   document.querySelectorAll('.components-modal__screen-overlay').forEach((m) => {
     const b = m.querySelector('button[aria-label]'); if (b) b.click();
   });
+  return true;
+})()
+`;
+
+/**
+ * Ends the WordPress session opened with username/password, so no valid login is left behind
+ * once the temporary browser profile is deleted. Best effort: failures are ignored.
+ */
+export async function logout(session) {
+  if (!session.loggedInWithPassword) return;
+  try {
+    await session.goto(`${session.baseUrl}/wp-admin/profile.php`, 300);
+    const url = await session.evaluate(`(document.querySelector('#wp-admin-bar-logout a') || {}).href || ''`);
+    if (url && new URL(url).origin === new URL(session.baseUrl).origin) await session.goto(url, 300);
+  } catch { /* the account is temporary and will be deleted anyway */ }
+}
+
+/**
+ * Run on every admin page before touching it: stops WordPress from autosaving the unsaved demo
+ * edits made for a screenshot (an autosave would later greet the client with "a newer version exists").
+ */
+export const NO_AUTOSAVE = `
+(() => {
+  try { window.wp && wp.autosave && wp.autosave.server && wp.autosave.server.suspend(); } catch (e) {}
+  try { window.wp && wp.autosave && wp.autosave.local && wp.autosave.local.suspend(); } catch (e) {}
+  try {
+    const ed = wp.data.dispatch('core/editor');
+    ed.updateEditorSettings({ autosaveInterval: 86400, localAutosaveInterval: 86400 });
+    if (ed.lockPostAutosaving) ed.lockPostAutosaving('wp-client-guide');
+  } catch (e) {}
   return true;
 })()
 `;

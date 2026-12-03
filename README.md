@@ -82,8 +82,9 @@ In the client's WordPress admin (staging or a local copy is best): **Users → A
 Then save its password in a file that only you can read, in the folder where you'll work. On macOS or Linux:
 
 ```bash
-printf "Password: "; stty -echo; read pw; stty echo; echo
-printf '%s' "$pw" > .guide-password; chmod 600 .guide-password; unset pw
+umask 077
+printf "Password: "; stty -echo; IFS= read -r pw; stty echo; echo
+printf '%s' "$pw" > .guide-password; unset pw
 ```
 
 The skill tells Claude never to read or print this file: the scripts use it directly. Don't commit it (it's in `.gitignore`).
@@ -135,11 +136,26 @@ You can also run the scripts yourself, for example `node scripts/doctor.mjs --ur
 
 ## Privacy and safety
 
-- Everything runs on your computer. The only connections are to your WordPress site (and nothing else: fonts and icons are bundled).
-- Nothing is saved on the site. "Add new" screens are never opened, because WordPress creates a draft as soon as they load.
-- The password stays in your file: the scripts read it directly and it never goes into a config file or a command line.
-- Real data visible in the admin (messages from contact forms, customers) is blurred or cropped.
-- Use a staging or local copy when you can, and delete the temporary account at the end.
+**What stays on your computer**
+
+- Everything runs locally. The scripts connect only to your WordPress site; fonts and icons are bundled, and Chrome runs with its own background traffic (updates, sync, telemetry) switched off.
+- The password stays in your file. The scripts read it directly; it never goes into a config file or a command line, and the skill tells Claude not to read it.
+- The browser is driven through a private channel, not a network port, and uses a throw-away profile that is deleted at the end.
+
+**What happens on the site**
+
+- No content is changed or saved. "Add new" screens are never opened (WordPress creates a draft as soon as they load), autosave is switched off on every screen, and the scripts log out when they finish.
+- What they do leave is tied to the temporary account: its editor preferences, and a short "currently editing" lock on the entries they open. Delete the account and they're gone.
+- The password is sent only to the login form on your site's own address. On a plain `http://` address that isn't local, the scripts refuse to send it.
+
+**What you should do**
+
+- Use a staging or local copy when you can, and a temporary account with the client's role. Delete the account and the `.guide-password` file at the end.
+- Look at the PDF before sending it: screenshots show whatever is in the admin. Real messages and customer data are blurred or cropped, but you know best what is confidential.
+- The `inventory/` folder the skill creates can name real people and customers. Don't commit it.
+- `shots.mjs` is code: it runs on your computer and inside the logged-in admin. Use the ones Claude writes for your site, and read any you get from someone else before running it.
+
+Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 ## Limitations
 

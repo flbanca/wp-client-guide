@@ -30,10 +30,11 @@ Typical length: 10–18 pages. If a chapter needs more than two screenshots, the
 </section>
 ```
 
-- Pick one icon per chapter from `icons/` (Material Symbols, e.g. `edit`, `image`, `photo_library`, `group`, `mail`, `inbox`, `web`, `settings`, `block`, `reviews`, `shopping_cart`, `event`). More: download from `https://cdn.jsdelivr.net/npm/@material-symbols/svg-400/rounded/<name>.svg` into `icons/`.
+- Pick one icon per chapter from `icons/` (Material Symbols, e.g. `edit`, `image`, `photo_library`, `group`, `mail`, `inbox`, `web`, `settings`, `block`, `reviews`, `shopping_cart`, `event`). More: download from `https://cdn.jsdelivr.net/npm/@material-symbols/svg-400@0.49.0/rounded/<name>.svg` into `icons/`.
 - `<span class="n">N</span>` = highlight N on the screenshot. Steps that aren't marked on the image are plain `<li>`.
 - Use `<span class="ui">` for every label exactly as it appears on screen, in the admin's language.
 - `.shot-pair` puts two navigation screenshots side by side (e.g. "click Patterns" → "choose Header").
+- Wrap a group of steps and its screenshot in `<div class="keep">…</div>` when a page break would separate them.
 - `.note.tip` for useful extras, `.note.warn` for things that can go wrong. One or two per chapter at most, or they stop being read.
 - Keyboard keys: `<kbd>Shift</kbd> + <kbd>Enter</kbd>`.
 

@@ -23,7 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { HELPERS, READY_EDITOR, login, openBrowser } from "./lib/browser.mjs";
+import { HELPERS, NO_AUTOSAVE, READY_EDITOR, login, logout, openBrowser } from "./lib/browser.mjs";
 
 const args = process.argv.slice(2);
 if (!args[0]) {
@@ -40,6 +40,8 @@ fs.mkdirSync(outDir, { recursive: true });
 const vp = Object.assign({ width: 1440, height: 960, scale: 1.5 }, config.viewport || {});
 const color = config.color || "#d72a9a";
 
+// The config is a JavaScript module: it runs with your user's permissions, like any script.
+// Only run shot lists you (or Claude, in front of you) wrote for this site.
 const session = await openBrowser({ ...vp, stepTimeout: config.stepTimeout || 30 });
 const { send, evaluate, goto, sleep } = session;
 try {
@@ -85,6 +87,7 @@ for (const shot of config.shots) {
     if (/wp-login\.php/.test(landed)) throw new Error("not logged in (redirected to wp-login.php)");
     if (shot.editor) await evaluate(READY_EDITOR);
     await evaluate(HELPERS);
+    await evaluate(NO_AUTOSAVE);
     const hideCss = [config.hideCss, shot.hideCss].filter(Boolean).join("\n");
     if (hideCss) {
       await evaluate(`(() => { const st = document.createElement('style'); st.textContent = ${JSON.stringify(hideCss)}; document.head.appendChild(st); })()`);
@@ -124,6 +127,7 @@ for (const shot of config.shots) {
   }
 }
 
+await logout(session);
 await session.close();
 for (const r of report) {
   const status = r.error ? `ERROR ${r.error}` : r.problems.length ? `WARN ${r.problems.join(" | ")}` : "ok";

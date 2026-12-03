@@ -58,7 +58,7 @@ The script navigates to `about:blank` between shots and auto-accepts "leave page
 
 ## Logging in
 
-**Username and password** (works on any site): `user` + `passwordFile` (or `WP_GUIDE_PASSWORD`). The script fills in `wp-login.php` and checks it reached the admin. It stops with a clear message on a custom login URL, a captcha or a two-factor prompt. Use a temporary account with the client's role and a neutral display name (it shows in the admin bar), and delete it when the guide is done.
+**Username and password** (works on any site): `user` + `passwordFile` (or `WP_GUIDE_PASSWORD`). The script fills in `wp-login.php` and checks it reached the admin. It sends the password only to a login form on the site's own address, refuses plain `http://` on non-local addresses (`allowInsecureHttp: true` overrides this, at the user's risk), and logs out when it finishes. It stops with a clear message on a custom login URL, a captcha or a two-factor prompt. Use a temporary account with the client's role and a neutral display name (it shows in the admin bar), and delete it when the guide is done.
 
 **Cookies via WP-CLI** (local sites, no password at all):
 
@@ -66,7 +66,7 @@ The script navigates to `about:blank` between shots and auto-accepts "leave page
 cookieCommand: `wp --path=/path/to/wordpress eval '$u = get_users( array( "role" => "administrator", "number" => 1 ) )[0]; $e = time() + 7200; echo AUTH_COOKIE . "=" . wp_generate_auth_cookie( $u->ID, $e, "auth" ) . "; " . LOGGED_IN_COOKIE . "=" . wp_generate_auth_cookie( $u->ID, $e, "logged_in" );'`,
 ```
 
-To capture what an Editor sees, select a user with that role instead (`get_users( array( "role" => "editor", … ) )`).
+This opens a real session for that user, valid until the expiry you set (2 hours above). To capture what an Editor sees, select a user with that role instead (`get_users( array( "role" => "editor", … ) )`).
 
 **Local by Flywheel**: the system `wp` can't reach Local's MySQL socket. Wrap it in a small script that passes the socket (found under `~/Library/Application Support/Local/run/<site-id>/mysql/mysqld.sock`; `<site-id>` is in `~/Library/Application Support/Local/sites.json`):
 
