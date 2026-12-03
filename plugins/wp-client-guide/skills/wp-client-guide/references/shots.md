@@ -49,6 +49,7 @@ Every expression runs in the page and must evaluate to an Element (or null). The
 | `H.all(sel, inCanvas)` | array of matches |
 | `H.text(sel, text, inCanvas)` | first match whose text contains `text` |
 | `H.label(text)` | sidebar control whose `<label>` contains `text` (TextControl, SelectControl…) |
+| `H.button(...labels)` | the *visible* button or button-like link whose text starts with one of the labels, e.g. `H.button('Publish', 'Update')`. Editors keep hidden duplicates of their buttons, so prefer this to a plain selector. |
 | `H.select(blockName, index)` | selects a block and opens the block settings sidebar (async) |
 | `H.wait(ms)` | async delay |
 
@@ -105,6 +106,23 @@ Classic editor and custom fields (ACF and similar):
 | Flexible content: open the layout list (in `prepare`) and highlight it | click `….querySelector('.acf-actions [data-name="add-layout"]')`, then `H.t('.acf-fc-popup')` |
 | Reveal a conditional field (in `prepare`) | `const i = H.t('.acf-field[data-name="switch"] input[type=checkbox]'); if (!i.checked) i.click();` |
 | Custom post type menu / plugin or options page menu | `H.t('#menu-posts-<post_type> > a')`, `H.t('#toplevel_page_<page-slug> > a')` |
+
+Elementor (`editor: "elementor"`; the preview iframe counts as the canvas, so `H.c()` works):
+
+| What | Expression |
+| --- | --- |
+| Open the builder | `url: "/wp-admin/post.php?post=<ID>&action=elementor"`, `editor: "elementor"`, `wait: 5000` |
+| Select an element so its panel opens (in `prepare`) | `const w = H.c('.elementor-widget-heading'); w.scrollIntoView({ block: 'center' }); await H.wait(600); w.click(); await H.wait(1500);` |
+| The element / its panel / the save button | `H.c('.elementor-widget-heading')`, `H.t('#elementor-panel')`, `H.button('Publish', 'Update')` (use the labels of the admin language) |
+| Other widgets | `.elementor-widget-text-editor`, `.elementor-widget-button`, `.elementor-widget-image`, or `.elementor-widget-<widget-type>` from the inventory |
+| A custom widget (type from the inventory) | `H.c('.elementor-widget-<type>')`; for page-wide widgets highlight the panel instead of the widget, the box on the preview is of little help |
+| Open the last panel section, usually the list of items (in `prepare`, after selecting) | `const secs = H.all('#elementor-panel .elementor-control-type-section'); const last = secs[secs.length - 1]; if (last && !last.classList.contains('e-open') && !last.classList.contains('elementor-open')) { last.click(); await H.wait(900); }` |
+| Open the first item of a list (repeater) | `const t = H.t('#elementor-panel .elementor-repeater-row-item-title'); if (t) { t.click(); await H.wait(900); }` |
+| Section title / open item's fields / "Add item" | `H.all('#elementor-panel .elementor-control-type-section').slice(-1)[0]`, `H.t('#elementor-panel .elementor-repeater-row-controls.editable')`, `H.t('#elementor-panel .elementor-repeater-add')` (not `H.button('Add Item')`: the top bar has a button with the same hidden label) |
+| Hide the floating Structure panel | `hideCss: "#elementor-navigator { display: none !important; }"` |
+| "Edit with Elementor" in a list (row actions show only on hover) | `hideCss: ".row-actions { left: 0 !important; position: static !important; }"`, then `H.text('.row-actions a', 'Elementor')` |
+
+Selecting an element doesn't change the page; don't type into Elementor fields during capture.
 
 Blur personal data in one shot: `hideCss: ".wp-list-table tbody td:not(:first-child) { filter: blur(6px); }"`.
 

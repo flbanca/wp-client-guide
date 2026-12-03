@@ -232,7 +232,8 @@ export async function login(session, cfg, baseDir = process.cwd()) {
 export const HELPERS = `
 (() => {
   if (window.H) return;
-  const canvasFrame = () => document.querySelector('iframe[name="editor-canvas"]');
+  // The page being edited lives in an iframe: the block editor canvas, or the Elementor preview.
+  const canvasFrame = () => document.querySelector('iframe[name="editor-canvas"], #elementor-preview-iframe');
   const canvasDoc = () => { const f = canvasFrame(); return f && f.contentDocument ? f.contentDocument : document; };
   const H = {
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -240,6 +241,10 @@ export const HELPERS = `
     c: (sel) => canvasDoc().querySelector(sel),
     all: (sel, inCanvas) => [...(inCanvas ? canvasDoc() : document).querySelectorAll(sel)],
     text: (sel, text, inCanvas) => H.all(sel, inCanvas).find((e) => (e.textContent || '').includes(text)) || null,
+    // Visible button (or button-like link) whose text starts with one of the given labels.
+    // Editors often keep hidden duplicates of their buttons, so visibility matters.
+    button: (...labels) => [...document.querySelectorAll('button, [role=button], a.button, a.page-title-action, input[type=submit], input[type=button]')]
+      .find((b) => { const r = b.getBoundingClientRect(); const t = (b.textContent || b.value || '').trim(); return r.width > 0 && r.height > 0 && labels.some((l) => t.startsWith(l)); }) || null,
     label: (text) => {
       const lab = [...document.querySelectorAll('label')].find((l) => (l.textContent || '').includes(text));
       if (!lab) return null;
@@ -324,6 +329,22 @@ export const NO_AUTOSAVE = `
     ed.updateEditorSettings({ autosaveInterval: 86400, localAutosaveInterval: 86400 });
     if (ed.lockPostAutosaving) ed.lockPostAutosaving('wp-client-guide');
   } catch (e) {}
+  try { if (window.elementor && elementor.saver) elementor.saver.doAutoSave = function () {}; } catch (e) {}
   return true;
+})()
+`;
+
+/** Waits for the Elementor builder (panel + preview) to finish loading. */
+export const READY_ELEMENTOR = `
+(async () => {
+  for (let i = 0; i < 200; i++) {
+    const f = document.getElementById('elementor-preview-iframe');
+    if (window.elementor && elementor.elements && f && f.contentDocument && f.contentDocument.querySelector('.elementor')
+      && !document.querySelector('#elementor-loading[style*="display: block"], body.elementor-editor-loading')) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  try { elementor.saver.doAutoSave = function () {}; } catch (e) {}
+  document.querySelectorAll('.dialog-widget .dialog-close-button, .e-notice-bar__close, #e-announcements-root button[aria-label]').forEach((b) => { try { b.click(); } catch (e) {} });
+  return !!window.elementor;
 })()
 `;

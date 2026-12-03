@@ -15,7 +15,7 @@ Esempio: [Aurora-Flowers-guide.pdf](examples/aurora-flowers/Aurora-Flowers-guide
 ## Cosa fa
 
 1. **Controlla che sia tutto pronto.** Node, Chrome, il sito, l'accesso: se manca qualcosa lo dice in chiaro prima di iniziare.
-2. **Esplora il pannello da sola.** Entra con l'account che le dai e ricostruisce cosa il cliente può davvero modificare: le pagine e i blocchi che usano, i blocchi personalizzati con i loro campi, i campi ACF (sezioni, righe ripetibili, contenuti flessibili), le pagine di opzioni del tema, i tipi di contenuto personalizzati, header e footer. Vede solo quello che vede *quel ruolo*, quindi la guida non descrive mai un menu che il cliente non ha.
+2. **Esplora il pannello da sola.** Entra con l'account che le dai e ricostruisce cosa il cliente può davvero modificare: le pagine e i blocchi che usano, i blocchi personalizzati con i loro campi, i campi ACF (sezioni, righe ripetibili, contenuti flessibili), i riquadri personalizzati, le pagine costruite con Elementor e i loro widget, le pagine di opzioni del tema, i tipi di contenuto personalizzati, header e footer. Vede solo quello che vede *quel ruolo*, quindi la guida non descrive mai un menu che il cliente non ha.
 3. **Legge il codice del tema, se ce l'hai.** Verifica quello che il pannello non dice: un campo che i template non usano, un interruttore che accende un banner, un testo scritto nel tema e non modificabile. *In un test reale ha scoperto un campo della home che non faceva niente e ha indirizzato il cliente all'interruttore che governa davvero lo slider.*
 4. **Fa gli screenshot.** Apre ogni schermata in una finestra di Chrome invisibile, disegna riquadri numerati su cosa cliccare, nasconde gli avvisi del pannello, sfoca i dati personali e controlla ogni immagine.
 5. **Scrive e impagina la guida.** Uno stile pulito Material Design 3 con il logo del cliente e una palette generata dal colore del suo brand, nella lingua del cliente. Il risultato è un PDF A4 pronto da inviare o stampare.
@@ -31,7 +31,7 @@ Non salva mai nulla sul sito: apre gli editor, aggiunge elementi di prova non sa
 | [Claude Code](https://claude.com/claude-code) | Da terminale, app desktop o estensione per l'editor, sul tuo computer. La skill usa un browser e si collega al tuo sito, quindi non funziona nella chat di Claude.ai. |
 | [Node.js](https://nodejs.org) 22 o più recente | Lo usano gli script. Non c'è niente da installare con `npm`. |
 | Google Chrome o un altro browser Chromium | Chrome, Chromium ed Edge vengono trovati da soli; per altri imposta `CHROME_PATH` con il percorso del browser. |
-| Un sito WordPress raggiungibile dal tuo computer | In locale (Local, MAMP, Docker, wp-env…), staging o online. WordPress 6.x o più recente. Testata su temi a blocchi, temi classici e ACF. |
+| Un sito WordPress raggiungibile dal tuo computer | In locale (Local, MAMP, Docker, wp-env…), staging o online. WordPress 6.x o più recente. Testata su temi a blocchi, temi classici, ACF, riquadri personalizzati ed Elementor. |
 | Un account per entrare | Meglio: un **account temporaneo con lo stesso ruolo del cliente**, da cancellare a guida finita (vedi sotto). |
 | *Facoltativo:* il codice del tema | Una cartella locale o un repository. Rende la guida più precisa (punto 3 qui sopra). |
 | *Facoltativo:* macOS | Per le anteprime delle pagine che Claude usa per controllare l'impaginazione. Su Windows e Linux installa `poppler` (`pdftoppm`) oppure controlla aprendo il PDF. |
@@ -160,7 +160,7 @@ Hai trovato un problema di sicurezza? Segnalalo in privato: vedi [SECURITY.md](S
 ## Limiti
 
 - Gli accessi con captcha, autenticazione a due fattori o indirizzo di login personalizzato non si possono automatizzare. Usa un account senza, oppure (su un sito locale con WP-CLI) un cookie di accesso: vedi `references/shots.md`.
-- I page builder come Elementor o Divi non sono ancora stati testati: l'esplorazione troverà meno cose e gli screenshot potrebbero richiedere più lavoro.
+- Elementor è supportato (le pagine costruite con Elementor vengono riconosciute, i widget elencati e l'editor si può fotografare), per ora provato su un solo sito reale. Gli altri page builder (Divi, WPBakery, Bricks…) vengono solo riconosciuti: lì gli screenshot richiedono più lavoro manuale.
 - Testata su macOS. Gli script sono scritti per funzionare anche su Windows e Linux, ma lì non sono ancora stati provati.
 
 Hai trovato un problema o un sito su cui fatica? [Apri una segnalazione](https://github.com/flbanca/wp-client-guide/issues).

@@ -1,7 +1,7 @@
 {
   "name": "wp-client-guide",
   "description": "Generates a printable PDF guide that teaches your clients how to update their own WordPress site, with real, annotated screenshots of their admin.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": {
     "name": "Francesca Labanca",
     "url": "https://github.com/flbanca"

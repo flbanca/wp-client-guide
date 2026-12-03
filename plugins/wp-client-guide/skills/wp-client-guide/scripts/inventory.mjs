@@ -5,7 +5,7 @@
  *
  * Usage:
  *   node inventory.mjs --url https://staging.example.com --user guide-editor --password-file .guide-password [--out inventory]
- *   node inventory.mjs --config shots.mjs [--out inventory]
+ *   node inventory.mjs --config shots.mjs [--out inventory] [--only elementor]
  *
  * Writes <out>/inventory.md (read this) and <out>/inventory.json. Collects:
  *   - who the account is (role, admin language) and the admin menu it sees
@@ -39,7 +39,9 @@ const base = cfg.baseUrl.replace(/\/+$/, "");
 const outDir = path.resolve(flag("--out") || "inventory");
 fs.mkdirSync(outDir, { recursive: true });
 
-const session = await openBrowser({ width: 1440, height: 960, scale: 1 });
+// Page builders can take a while to load on slow admins: allow each step up to 90 seconds.
+const session = await openBrowser({ width: 1440, height: 960, scale: 1, stepTimeout: 90 });
+const only = flag("--only"); // "elementor": skip the edit-screen and option-page scans (for a quick re-run)
 const { evaluate, goto } = session;
 const log = (msg) => process.stderr.write(`· ${msg}\n`);
 
@@ -74,7 +76,17 @@ const rest = (p) => evaluate(`(async () => {
   try {
     if (!window.__nonce) window.__nonce = fetch(${JSON.stringify(`${base}/wp-admin/admin-ajax.php?action=rest-nonce`)}).then((r) => r.text());
     const r = await fetch(${JSON.stringify(`${base}/wp-json`)} + ${JSON.stringify(p)}, { headers: { 'X-WP-Nonce': await window.__nonce } });
-    return r.ok ? await r.json() : { __error: r.status };
+    if (!r.ok) return { __error: r.status };
+    const text = await r.text();
+    try { return JSON.parse(text); } catch (e) {}
+    // Some sites print PHP notices before the JSON (debug display on): skip ahead to the first parsable JSON.
+    let from = 0;
+    for (let tries = 0; tries < 60; tries++) {
+      const i = text.slice(from).search(/[\[{]/);
+      if (i < 0) break;
+      try { const data = JSON.parse(text.slice(from + i)); window.__restNoisy = true; return data; } catch (e) { from += i + 1; }
+    }
+    return { __error: 'response is not JSON (the site prints PHP notices or HTML into its API)' };
   } catch (e) { return { __error: String(e) }; }
 })()`);
 
@@ -164,22 +176,41 @@ for (const block of inv.customBlocks.filter((b) => b.usedOn)) {
   }
 }
 
-// —— List screens of non-core content types (custom columns)
+// —— List screens of every content type in the menu: columns, how many, and a few rows with their
+// state labels (that's where page builders show up: "Elementor"). Types hidden from the REST API
+// (common for custom post types) are only discoverable here.
 inv.listScreens = [];
 for (const item of inv.menu) {
-  const m = /edit\.php\?post_type=([a-z0-9_-]+)/.exec(item.href || "");
-  if (!m || ["page", "post"].includes(m[1])) continue;
-  log(`list screen ${m[1]}`);
-  await goto(`${base}/wp-admin/edit.php?post_type=${m[1]}`);
+  const href = item.href || "";
+  const m = /edit\.php\?post_type=([a-z0-9_-]+)/.exec(href);
+  const postType = m ? m[1] : href === "edit.php" ? "post" : null;
+  if (!postType) continue;
+  log(`list screen ${postType}`);
+  await goto(`${base}/wp-admin/edit.php?post_type=${postType}&posts_per_page=20`);
   inv.listScreens.push({
-    menuLabel: item.label, postType: m[1],
-    columns: await evaluate(`[...document.querySelectorAll('.wp-list-table thead th:not(.check-column)')].map((c) => {
-      const x = c.cloneNode(true); x.querySelectorAll('.screen-reader-text, .sorting-indicators').forEach((n) => n.remove());
-      return x.textContent.replace(/\\s+/g, ' ').trim();
-    }).filter(Boolean)`),
-    rows: await evaluate(`document.querySelectorAll('.wp-list-table tbody tr:not(.no-items)').length`),
+    menuLabel: item.label, postType,
+    ...(await evaluate(`({
+      columns: [...document.querySelectorAll('.wp-list-table thead th:not(.check-column)')].map((c) => {
+        const x = c.cloneNode(true);
+        x.querySelectorAll('.screen-reader-text, .sorting-indicators, button, .button, input, .dashicons, [class*="column-save"], [class*="column-cancel"], [class*="-edit-"]').forEach((n) => n.remove());
+        return x.textContent.replace(/\\s+/g, ' ').replace(/\\s*(Save All Edits|Cancel)\\s*/g, ' ').trim();
+      }).filter(Boolean),
+      total: ((document.querySelector('.displaying-num') || {}).textContent || '').replace(/\\s+/g, ' ').trim(),
+      rows: document.querySelectorAll('.wp-list-table tbody tr:not(.no-items)').length,
+      sample: [...document.querySelectorAll('.wp-list-table tbody tr:not(.no-items)')].slice(0, 20).map((tr) => {
+        const a = tr.querySelector('a.row-title');
+        const id = (tr.id || '').replace(/^post-/, '');
+        return a && id ? {
+          title: a.textContent.trim(),
+          editUrl: '/wp-admin/post.php?post=' + id + '&action=edit',
+          viewUrl: (tr.querySelector('.row-actions .view a') || {}).href || '',
+          states: [...tr.querySelectorAll('.post-state')].map((x) => x.textContent.replace(/[,—-]\\s*$/, '').trim()).filter(Boolean),
+        } : null;
+      }).filter(Boolean),
+    })`)),
   });
 }
+const builderOf = (states = []) => states.find((x) => /elementor|divi|beaver|wpbakery|bricks|oxygen/i.test(x)) || null;
 
 // —— Edit screens: which editor, and which boxes/fields below it (ACF, Yoast, Pods, Meta Box…)
 // On classic/ACF sites this is where the client actually types, not in blocks.
@@ -214,38 +245,175 @@ const SCAN_FIELDS = `(() => {
     return out;
   };
   const editor = document.body.classList.contains('block-editor-page') ? 'block' : document.getElementById('postdivrich') ? 'classic' : 'none';
+  // Page builders take over the editor: the WordPress editor is then only a doorway ("Edit with Elementor").
+  const builderButton = document.querySelector('#elementor-switch-mode-button, #elementor-go-to-edit-page-link, .et_pb_toggle_builder_wrapper, .fl-enable-editor, .wpb_switch-to-composer');
+  const builder = document.body.classList.contains('elementor-editor-active') ? 'elementor'
+    : builderButton ? (builderButton.id.startsWith('elementor') ? 'elementor-available' : 'other-builder') : null;
+  const plain = (b) => {
+    const labels = [...b.querySelectorAll('label, th, legend')].map((l) => label(l)).filter((t) => t && t.length < 80);
+    const buttons = [...b.querySelectorAll('button, .button, input[type=button], input[type=submit]')].filter((x) => !x.closest('.postbox-header, .handle-actions')).map((x) => (x.textContent || x.value || '').replace(/\\s+/g, ' ').trim()).filter((t) => t && t.length < 50);
+    return { labels: [...new Set(labels)].slice(0, 14), buttons: [...new Set(buttons)].slice(0, 8),
+      inputs: b.querySelectorAll('input:not([type=hidden]), textarea, select').length, images: b.querySelectorAll('img').length };
+  };
   const boxes = [...document.querySelectorAll('#poststuff .postbox, .edit-post-meta-boxes-area .postbox, .acf-postbox, form .acf-fields')]
     .filter((b, i, all) => !all.some((o) => o !== b && o.contains(b)))
     .map((b) => {
       const title = label(b.querySelector('.postbox-header h2, .hndle, h2')) || '';
       const acf = [...b.querySelectorAll('.acf-field')].filter((f) => !f.parentElement.closest('.acf-field')).map((f) => acfField(f, 0)).filter((x) => x.label);
-      return { title, isAcf: acf.length > 0, fields: acf };
+      return { title, isAcf: acf.length > 0, fields: acf, ...(acf.length ? {} : { plain: plain(b) }) };
     })
-    .filter((b) => b.title && !/^(Pubblica|Publish|Attributi pagina|Page Attributes|Immagine in evidenza|Featured image|Slug|Autore|Author|Revisioni|Revisions|Riassunto|Excerpt|Discussione|Discussion|Commenti|Comments|Campi personalizzati|Custom Fields)$/i.test(b.title));
-  return { editor, boxes };
+    .filter((b) => b.title && !/^(Pubblica|Publish|Attributi pagina|Page Attributes|Immagine in evidenza|Featured image|Slug|Autore|Author|Revisioni|Revisions|Riassunto|Excerpt|Discussione|Discussion|Commenti|Comments|Campi personalizzati|Custom Fields|Invia trackback|Send Trackbacks|Suggerimenti per i link|Link Suggestions|Configurazione Contenuto Multilingue|Multilingual Content Setup)$/i.test(b.title));
+  return { editor, builder, boxes };
 })()`;
 
 inv.editScreens = [];
+const targets = [];
+const seenTypes = new Set();
 for (const ct of inv.contentTypes) {
   if (!ct.entries?.length) continue;
+  seenTypes.add(ct.slug === "page" ? "page" : ct.slug === "post" ? "post" : ct.slug);
   // The front page plus one other entry for pages; the first entry for other types.
   const picks = ct.slug === "page"
     ? [ct.entries.find((e) => e.isFrontPage), ct.entries.find((e) => !e.isFrontPage && !e.classic)].filter(Boolean)
     : [ct.entries[0]];
-  for (const entry of picks) {
-    log(`edit screen ${ct.slug}: ${entry.title}`);
-    try {
-      await goto("about:blank", 100);
-      await goto(`${base}${entry.editUrl}`, 1500);
-      const isBlock = await evaluate(`document.body.classList.contains('block-editor-page')`);
-      if (isBlock) { await evaluate(READY_EDITOR); await session.sleep(1500); }
-      await evaluate(NO_AUTOSAVE);
-      inv.editScreens.push({ type: ct.name, entry: entry.title, editUrl: entry.editUrl, ...(await evaluate(SCAN_FIELDS)) });
-    } catch (err) {
-      inv.editScreens.push({ type: ct.name, entry: entry.title, editUrl: entry.editUrl, error: String(err.message || err).slice(0, 200) });
-    }
+  for (const entry of picks) targets.push({ type: ct.name, entry: entry.title, editUrl: entry.editUrl });
+}
+// Types the REST API didn't give us (or gave nothing for): take rows from their list screens.
+// For each type: the first row, plus the first row built with a page builder if there is one.
+for (const list of inv.listScreens) {
+  if (!list.sample?.length) continue;
+  const picks = [];
+  if (!seenTypes.has(list.postType)) picks.push(list.sample[0]);
+  const built = list.sample.find((r) => builderOf(r.states));
+  if (built && !picks.includes(built)) picks.push(built);
+  for (const row of picks) {
+    if (!targets.some((t) => t.editUrl === row.editUrl)) targets.push({ type: list.menuLabel, entry: row.title, editUrl: row.editUrl, states: row.states });
   }
 }
+for (const target of only === "elementor" ? [] : targets.slice(0, 24)) {
+  log(`edit screen ${target.type}: ${target.entry}`);
+  try {
+    await goto("about:blank", 100);
+    await goto(`${base}${target.editUrl}`, 1500);
+    const isBlock = await evaluate(`document.body.classList.contains('block-editor-page')`);
+    if (isBlock) { await evaluate(READY_EDITOR); await session.sleep(1500); }
+    await evaluate(NO_AUTOSAVE);
+    inv.editScreens.push({ ...target, ...(await evaluate(SCAN_FIELDS)) });
+  } catch (err) {
+    inv.editScreens.push({ ...target, error: String(err.message || err).slice(0, 200) });
+  }
+}
+
+// —— Elementor. Three questions, answered in this order:
+//   1. which widgets did the developers add (custom widgets), and what can be edited in each?  → from the builder, once
+//   2. which pages use which widgets?  → from the public pages (fast: no need to open the builder on each)
+//   3. what does the builder look like on the pages that matter?  → open it on the front page and on pages with custom widgets
+inv.elementor = [];
+inv.elementorWidgets = [];
+const builtRows = [];
+for (const list of inv.listScreens) for (const row of list.sample || []) {
+  if (/elementor/i.test((row.states || []).join(" "))) builtRows.push({ ...row, type: list.menuLabel });
+}
+for (const e of inv.editScreens) {
+  if (e.builder === "elementor" && !builtRows.some((r) => r.editUrl === e.editUrl)) builtRows.push({ title: e.entry, editUrl: e.editUrl, type: e.type, viewUrl: "" });
+}
+
+const openBuilder = async (row) => {
+  const id = /post=(\d+)/.exec(row.editUrl)?.[1];
+  if (!id) return null;
+  log(`elementor ${row.title}`);
+  const record = { entry: row.title, type: row.type, builderUrl: `/wp-admin/post.php?post=${id}&action=elementor` };
+  try {
+    await goto("about:blank", 100);
+    await goto(`${base}${record.builderUrl}`, 3000);
+    Object.assign(record, await evaluate(`(async () => {
+      for (let i = 0; i < 160; i++) {
+        const f = document.getElementById('elementor-preview-iframe');
+        if (window.elementor && elementor.elements && elementor.widgetsCache && f && f.contentDocument && f.contentDocument.querySelector('.elementor')) break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      if (!window.elementor || !elementor.elements) return { error: 'Elementor editor did not load' };
+      try { elementor.saver.doAutoSave = function () {}; } catch (e) {}
+      const counts = {};
+      const walk = (models) => models.forEach((m) => {
+        const type = m.get('elType') === 'widget' ? m.get('widgetType') : m.get('elType');
+        counts[type] = (counts[type] || 0) + 1;
+        const kids = m.get('elements'); if (kids && kids.models) walk(kids.models);
+      });
+      walk(elementor.elements.models);
+      const cache = elementor.widgetsCache || {};
+      const doc = elementor.documents && elementor.documents.getCurrent && elementor.documents.getCurrent();
+      return {
+        documentType: doc && doc.config ? (doc.config.type || '') : '',
+        widgets: Object.entries(counts).filter(([t]) => !['section', 'column', 'container'].includes(t))
+          .map(([type, count]) => ({ type, count, title: (cache[type] || {}).title || type })),
+      };
+    })()`));
+  } catch (err) {
+    record.error = String(err.message || err).slice(0, 200);
+  }
+  inv.elementor.push(record);
+  return record;
+};
+
+if (builtRows.length) {
+  // 1. Catalogue of custom widgets (Elementor's own widgets link to elementor.com help; third-party ones don't).
+  const first = builtRows.find((r) => inv.editScreens.some((e) => e.editUrl === r.editUrl && /front|home/i.test(`${e.entry} ${(r.states || []).join(" ")}`))) || builtRows[0];
+  // The catalogue needs one builder that loads: if the first page doesn't, try the next ones.
+  let firstRecord = await openBuilder(first);
+  for (const row of builtRows) {
+    if (firstRecord && !firstRecord.error) break;
+    if (row === first) continue;
+    if (inv.elementor.length >= 3) break;
+    firstRecord = await openBuilder(row);
+  }
+  if (firstRecord && !firstRecord.error) {
+    inv.elementorWidgets = await evaluate(`(() => {
+      const cache = elementor.widgetsCache || {};
+      return Object.entries(cache)
+        .filter(([type, w]) => w && w.title && !/^wp-widget-/.test(type) && type !== 'common' && !/elementor\\.com/.test(w.help_url || ''))
+        .map(([type, w]) => {
+          const controls = Object.values(w.controls || {});
+          const sections = controls.filter((c) => c.type === 'section' && (c.tab || 'content') === 'content').map((sec) => ({
+            label: sec.label || '',
+            fields: controls.filter((c) => c.section === sec.name && c.label && c.type !== 'section').map((c) => ({
+              label: c.label, type: c.type,
+              ...(c.type === 'repeater' ? { subFields: Object.values(c.fields || {}).filter((f) => f.label).map((f) => f.label) } : {}),
+            })),
+          })).filter((sec) => sec.fields.length);
+          return { type, title: w.title, categories: w.categories || [], sections };
+        });
+    })()`).catch(() => []);
+  }
+  const customTypes = new Set(inv.elementorWidgets.map((w) => w.type));
+
+  // 2. Which pages use which widgets, read from the public pages.
+  await goto(`${base}/wp-admin/`, 300);
+  for (const row of builtRows) {
+    if (!row.viewUrl) continue;
+    row.widgetTypes = await evaluate(`fetch(${JSON.stringify(row.viewUrl)}, { credentials: 'same-origin' }).then((r) => r.text())
+      .then((t) => [...new Set([...t.matchAll(/data-widget_type="([^".]+)\\./g)].map((m) => m[1]))]).catch(() => [])`).catch(() => []);
+  }
+  for (const w of inv.elementorWidgets) {
+    w.usedOn = builtRows.filter((r) => (r.widgetTypes || []).includes(w.type)).map((r) => ({ title: r.title, type: r.type, builderUrl: `/wp-admin/post.php?post=${/post=(\d+)/.exec(r.editUrl)?.[1]}&action=elementor` }));
+  }
+
+  // 3. Open the builder on pages that show custom widgets not seen yet (at most 5 more).
+  const seen = new Set((firstRecord?.widgets || []).map((w) => w.type));
+  let opened = 0;
+  for (const row of builtRows) {
+    if (opened >= 5 || row === first) continue;
+    const fresh = (row.widgetTypes || []).filter((t) => customTypes.has(t) && !seen.has(t));
+    if (!fresh.length) continue;
+    const record = await openBuilder(row);
+    opened++;
+    for (const t of row.widgetTypes || []) seen.add(t);
+    if (record?.widgets) for (const w of record.widgets) seen.add(w.type);
+  }
+  // Mark which widgets on each opened page are custom.
+  for (const e of inv.elementor) for (const w of e.widgets || []) w.custom = customTypes.has(w.type);
+}
+inv.restNoisy = await evaluate("!!window.__restNoisy").catch(() => false);
 
 // —— Option pages added by the theme/plugins that contain fields (e.g. ACF "Theme Options")
 inv.optionPages = [];
@@ -339,13 +507,20 @@ const fieldLines = (f, indent = "") => {
   for (const sf of f.subFields || []) lines.push(...fieldLines(sf, indent + "  "));
   return lines;
 };
+if (inv.restNoisy) L.push("> Note: this site prints PHP notices into its API responses (debug display is on). The data was recovered, but tell the developer.", "");
 L.push("## Edit screens (what's below/around the editor)", "");
 for (const e of inv.editScreens) {
   L.push(`### ${e.type}: ${e.entry} \`${e.editUrl}\``, "");
   if (e.error) { L.push(`Couldn't open: ${e.error}`, ""); continue; }
-  L.push(`Editor: ${e.editor === "block" ? "block editor" : e.editor === "classic" ? "classic editor" : "no main editor (fields only)"}`);
+  const builderNote = e.builder === "elementor" ? " — **built with Elementor**: the content is edited in the Elementor builder (button \"Edit with Elementor\"), not here"
+    : e.builder === "elementor-available" ? " (Elementor is available for this type but this entry doesn't use it)"
+    : e.builder ? " — built with a page builder" : "";
+  L.push(`Editor: ${e.editor === "block" ? "block editor" : e.editor === "classic" ? "classic editor" : "no main editor (fields only)"}${builderNote}`);
   for (const b of e.boxes) {
-    L.push(`- Box **${b.title}**${b.isAcf ? " (ACF)" : ""}${b.fields.length ? ":" : ""}`);
+    const plain = b.plain && (b.plain.labels.length || b.plain.buttons.length || b.plain.inputs)
+      ? ` — ${[b.plain.labels.length ? `labels: ${b.plain.labels.join(", ")}` : "", b.plain.buttons.length ? `buttons: ${b.plain.buttons.map((x) => `[${x}]`).join(" ")}` : "", `${b.plain.inputs} inputs`, b.plain.images ? `${b.plain.images} images` : ""].filter(Boolean).join("; ")}`
+      : "";
+    L.push(`- Box **${b.title}**${b.isAcf ? " (ACF)" : ""}${b.fields.length ? ":" : plain}`);
     for (const f of b.fields) L.push(...fieldLines(f, "  "));
   }
   L.push("");
@@ -362,9 +537,38 @@ if (inv.optionPages.length) {
   }
 }
 
+if (inv.elementor?.length || inv.elementorWidgets?.length) {
+  L.push("## Elementor (page builder)", "");
+  L.push("Entries built with Elementor are edited in its builder: click an element on the preview, change it in the left panel, then Publish/Update. Screenshots: open the `builderUrl` with `editor: \"elementor\"` (see references/shots.md).", "");
+  const used = (inv.elementorWidgets || []).filter((w) => w.usedOn?.length);
+  const unused = (inv.elementorWidgets || []).filter((w) => !w.usedOn?.length);
+  if (used.length) {
+    L.push("### Custom widgets (added by the site's developers or third-party plugins)", "");
+    L.push("These are what a client can't guess: give each one that the client edits a place in the guide. Click one on its page with `H.c('.elementor-widget-<type>')`.", "");
+    for (const w of used) {
+      L.push(`- **${w.title}** \`${w.type}\` — used on: ${w.usedOn.slice(0, 6).map((u) => `${u.title} \`${u.builderUrl}\``).join("; ")}${w.usedOn.length > 6 ? `; +${w.usedOn.length - 6} more` : ""}`);
+      for (const sec of w.sections || []) {
+        L.push(`  - ${sec.label || "Content"}: ${sec.fields.map((f) => `${f.label} _(${f.type})_${f.subFields?.length ? ` [each item: ${f.subFields.join(", ")}]` : ""}`).join(", ")}`);
+      }
+      if (!w.sections?.length) L.push("  - (no content fields exposed: it fills itself from the site's entries)");
+    }
+    L.push("");
+  }
+  if (unused.length) L.push(`Registered but not found on the listed pages: ${unused.map((w) => `${w.title} \`${w.type}\``).join(", ")}`, "");
+  for (const e of inv.elementor) {
+    L.push(`### ${e.type}: ${e.entry} \`${e.builderUrl || ""}\``, "");
+    if (e.error) { L.push(`Couldn't inspect: ${e.error}`, ""); continue; }
+    if (e.documentType) L.push(`Document type: ${e.documentType}`);
+    L.push(`Widgets: ${e.widgets.map((w) => `${w.title}${w.count > 1 ? `×${w.count}` : ""}${w.custom ? ` _(custom: ${w.type})_` : ""}`).join(", ") || "none"}`, "");
+  }
+}
 if (inv.listScreens.length) {
-  L.push("## Custom content lists", "");
-  for (const s of inv.listScreens) L.push(`- ${s.menuLabel} (\`${s.postType}\`, ${s.rows} rows): columns ${s.columns.join(", ")}`);
+  L.push("## Content lists (from the admin menu)", "");
+  for (const s of inv.listScreens) {
+    const builders = [...new Set(s.sample.map((r) => builderOf(r.states)).filter(Boolean))];
+    L.push(`- **${s.menuLabel}** (\`${s.postType}\`, ${s.total || `${s.rows} rows`}): columns ${s.columns.join(", ")}${builders.length ? ` — some entries built with ${builders.join(", ")}` : ""}`);
+    for (const r of s.sample.slice(0, 4)) L.push(`  - ${r.title} \`${r.editUrl}\`${r.states.length ? ` [${r.states.join(", ")}]` : ""}`);
+  }
   L.push("");
 }
 if (inv.customSettings?.length) {

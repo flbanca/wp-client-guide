@@ -23,7 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { HELPERS, NO_AUTOSAVE, READY_EDITOR, login, logout, openBrowser } from "./lib/browser.mjs";
+import { HELPERS, NO_AUTOSAVE, READY_EDITOR, READY_ELEMENTOR, login, logout, openBrowser } from "./lib/browser.mjs";
 
 const args = process.argv.slice(2);
 if (!args[0]) {
@@ -85,7 +85,8 @@ for (const shot of config.shots) {
     await goto(new URL(shot.url, config.baseUrl).href, shot.wait || 1500);
     const landed = await evaluate("location.href");
     if (/wp-login\.php/.test(landed)) throw new Error("not logged in (redirected to wp-login.php)");
-    if (shot.editor) await evaluate(READY_EDITOR);
+    if (shot.editor === "elementor") await evaluate(READY_ELEMENTOR);
+    else if (shot.editor) await evaluate(READY_EDITOR);
     await evaluate(HELPERS);
     await evaluate(NO_AUTOSAVE);
     const hideCss = [config.hideCss, shot.hideCss].filter(Boolean).join("\n");

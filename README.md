@@ -15,7 +15,7 @@ Example: [Aurora-Flowers-guide.pdf](examples/aurora-flowers/Aurora-Flowers-guide
 ## What it does
 
 1. **Checks your setup.** Node, Chrome, the site, the login: anything missing is reported in plain words before you start.
-2. **Explores the admin on its own.** It signs in with the account you give it and maps what the client can actually edit: pages and the blocks they use, custom blocks and their fields, ACF fields (sections, repeaters, flexible content), theme option pages, custom content types, header and footer. It sees only what *that role* sees, so the guide never describes a menu the client doesn't have.
+2. **Explores the admin on its own.** It signs in with the account you give it and maps what the client can actually edit: pages and the blocks they use, custom blocks and their fields, ACF fields (sections, repeaters, flexible content), custom boxes, pages built with Elementor and their widgets, theme option pages, custom content types, header and footer. It sees only what *that role* sees, so the guide never describes a menu the client doesn't have.
 3. **Reads your theme, if you have the code.** It checks what the admin can't tell: a field that the templates never use, a switch that shows a banner, a text that is hard-coded. *In a real test it caught a home-page field that did nothing at all, and pointed the client to the switch that actually controls the slider.*
 4. **Takes the screenshots.** It opens each screen in an invisible Chrome window, draws numbered boxes on what to click, hides admin notices, blurs personal data, and checks every image.
 5. **Writes and lays out the guide.** A clean Material Design 3 layout with the client's logo and a palette generated from their brand colour, in the client's language. The output is an A4 PDF, ready to send or print.
@@ -31,7 +31,7 @@ It never saves anything on the site: it opens editors, adds unsaved demo items t
 | [Claude Code](https://claude.com/claude-code) | Terminal, desktop app or IDE extension, running on your computer. The skill drives a browser and talks to your site, so it doesn't run in Claude.ai chat. |
 | [Node.js](https://nodejs.org) 22 or newer | Used by the scripts. Nothing to `npm install`. |
 | Google Chrome, or another Chromium browser | Chrome, Chromium and Edge are found automatically; for others set `CHROME_PATH` to the browser executable. |
-| A WordPress site your computer can reach | Local (Local, MAMP, Docker, wp-env…), staging, or live. WordPress 6.x or newer. Block themes, classic themes and ACF were tested. |
+| A WordPress site your computer can reach | Local (Local, MAMP, Docker, wp-env…), staging, or live. WordPress 6.x or newer. Tested on block themes, classic themes, ACF, custom metaboxes and Elementor. |
 | An account to sign in with | Best: a **temporary account with the same role as your client**, deleted when the guide is done (see below). |
 | *Optional:* the theme code | A local folder or repo. Makes the guide more precise (see step 3 above). |
 | *Optional:* macOS | For the page previews Claude uses to check the layout. On Windows and Linux install `poppler` (`pdftoppm`) or open the PDF to check it. |
@@ -160,7 +160,7 @@ Found a security problem? Please report it privately: see [SECURITY.md](SECURITY
 ## Limitations
 
 - Logins behind a captcha, two-factor authentication or a custom login URL can't be automated. Use an account without them, or (on a local site with WP-CLI) a login cookie: see `references/shots.md`.
-- Page builders like Elementor or Divi haven't been tested yet: the exploration will find less, and screenshots may need more manual work.
+- Elementor is supported (pages built with it are detected, their widgets listed, and the builder can be captured), tested on one real site so far. Other page builders (Divi, WPBakery, Bricks…) are only detected: screenshots there need more manual work.
 - Tested on macOS. The scripts are written to work on Windows and Linux, but haven't been tested there yet.
 
 Found a problem or tried it on a site it struggles with? [Open an issue](https://github.com/flbanca/wp-client-guide/issues).

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 — 2026-12
+
+Elementor and sites built around custom content types, after a test on a real Elementor + WPML site.
+
+- Inventory: detects entries built with Elementor (and flags other page builders), catalogues the custom widgets with their fields, maps which pages use them (read from the public pages), and opens the builder on the pages that show them. `--only elementor` re-runs just this part.
+- Inventory: finds content types that are hidden from the REST API through their list screens, and opens one entry of each.
+- Inventory: reads labels and buttons of custom (non-ACF) metaboxes; drops technical boxes and noise from column headers.
+- Inventory: copes with sites that print PHP notices into their API responses, and says so.
+- Capture: `editor: "elementor"` waits for the builder; `H.c()` reaches into the Elementor preview; new `H.button()` finds the visible button by its text. Elementor's own autosave is switched off.
+- Recipes for Elementor and for hover-only row actions in `references/shots.md`.
+
 ## 1.0.1 — 2026-12
 
 Security review before the public announcement.

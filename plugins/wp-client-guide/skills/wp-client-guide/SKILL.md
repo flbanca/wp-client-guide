@@ -76,6 +76,10 @@ If the code is available, check it before promising anything. Two things matter:
 
 If there's no code, open the front end and compare it with the editor to catch the obvious ones, and say in your final message which behaviours you couldn't confirm.
 
+**Page builders.** The inventory marks entries built with Elementor, lists the widgets they use, and catalogues the **custom widgets** (the ones the site's developers or third-party plugins added) with their fields and the pages they are on. Those custom widgets are the heart of the guide on such a site: a client can guess how to change a heading, not how the "Annual report" module works. Give every custom widget the client edits its own section, with a screenshot of its panel opened on the list of items. Don't stop at the first pages the inventory happened to open. Such pages aren't edited in the WordPress editor: the client opens them with "Edit with Elementor", clicks an element on the preview and changes it in the left panel. Give that its own chapter, and keep the client to texts, links and images: the Style and Advanced tabs are the designer's. Widgets that list posts or custom content fill themselves from the entries, so send the client to the entry, not to the page. Other builders (Divi, WPBakery, Bricks…) are only detected, not explored: tell the user and plan those screenshots by hand.
+
+**Boxes that aren't ACF.** Custom metaboxes show up in the inventory with their labels and buttons. To learn what a switch or field does, search its label in the plugin or theme that defines it.
+
 Note what the client should *not* touch (themes, plugins, updates, backup/migration plugins, slugs). That becomes the last chapter.
 
 ### 3. Set up the look
