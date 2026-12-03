@@ -1,0 +1,10 @@
+# Never commit login secrets
+.guide-password
+*.password
+.env
+
+# Working files the skill creates
+inventory/
+sheets/
+.DS_Store
+node_modules/

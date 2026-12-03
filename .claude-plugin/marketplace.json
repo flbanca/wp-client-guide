@@ -1,0 +1,17 @@
+{
+  "name": "flbanca",
+  "owner": {
+    "name": "Francesca Labanca",
+    "url": "https://github.com/flbanca"
+  },
+  "metadata": {
+    "description": "Claude Code plugins for people who build WordPress sites for clients."
+  },
+  "plugins": [
+    {
+      "name": "wp-client-guide",
+      "source": "./plugins/wp-client-guide",
+      "description": "Printable WordPress client guides with real, annotated screenshots of the client's admin."
+    }
+  ]
+}
