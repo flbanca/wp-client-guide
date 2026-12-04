@@ -9,7 +9,7 @@ The reader runs a business (a nursery, a shop, a studio), not a website. They op
 3. **One chapter per task**, named by what the client wants to do ("Change a photo", "Add a person to the team"), not by WordPress concepts ("Media library", "Custom post types"). Order: most frequent and simplest first, then site-wide parts (header/footer), then admin-only things (form requests, settings).
 4. **What not to touch**: themes, plugins/updates, backup/migration plugins, page slugs, deleting whole sections, users. Say *why* in one clause, and that the developer handles it.
 
-Typical length: 10–18 pages. If a chapter needs more than two screenshots, the task is probably two chapters.
+Typical length: 10 to 18 pages. If a chapter needs more than two screenshots, the task is probably two chapters.
 
 ## A chapter
 
@@ -46,6 +46,27 @@ Typical length: 10–18 pages. If a chapter needs more than two screenshots, the
 - No jargon: "the column on the right", not "the block inspector"; "the part at the bottom of the site", not "footer template part" (use the technical label only where it's the on-screen label to click).
 - Mention what happens automatically so the client doesn't fight it ("paste the whole review: the site shows only the beginning").
 - Where something needs the developer, say so plainly ("write to me and I'll take care of it").
+
+## Write like a person
+
+The guide goes to someone who will notice if it sounds machine-written, and so will the developer who signs it. Before building the PDF, read the text again and remove these habits (the list follows Wikipedia's "Signs of AI writing"):
+
+- Contrast for effect: "not X, but Y", "not only… but also", "rather than". Say what the thing is.
+- Groups of three adjectives or phrases added for rhythm. Use the number of items there really are.
+- Praise and sales tone: "simple", "powerful", "seamless", "easily", "in just a few clicks" when it isn't literally few.
+- Sentences that end by explaining why something matters ("…, ensuring a consistent look"). Stop at the fact.
+- Inflated verbs where "is" or "has" works: "serves as", "features", "offers", "boasts".
+- Openers and closers that talk about the text: "In this chapter we will see", "In summary", "Remember that".
+- Em dashes. Use a full stop, a comma or a colon.
+- Bold scattered through sentences. Bold is for the title of a note; on-screen labels use `.ui`.
+- List items that start with a bold label and a colon. Write the item as a sentence.
+- Emoji, in headings or anywhere else.
+- Curly quotes. Use straight ones.
+- Title Case In Headings. Use sentence case.
+
+Short, plain sentences in the client's language are enough. If a sentence would sound odd said aloud to the client at their desk, rewrite it.
+
+The same goes for what you write to the user about the guide, and for any README or message you produce along the way.
 
 ## Accuracy checklist
 

@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.1.0 — 2026-12
+## 1.2.0 (December 2026)
+
+- Italian is now the main language of the documentation; the English README is in `README.en.md`.
+- New Italian example, `examples/fiori-aurora`, next to the English one.
+- The editor's "Welcome" tour, shown to every new account, is now closed before taking screenshots.
+- `references/writing.md` has a list of machine-writing habits to remove from the guide text.
+
+## 1.1.0 (December 2026)
 
 Elementor and sites built around custom content types, after a test on a real Elementor + WPML site.
 
@@ -11,7 +18,7 @@ Elementor and sites built around custom content types, after a test on a real El
 - Capture: `editor: "elementor"` waits for the builder; `H.c()` reaches into the Elementor preview; new `H.button()` finds the visible button by its text. Elementor's own autosave is switched off.
 - Recipes for Elementor and for hover-only row actions in `references/shots.md`.
 
-## 1.0.1 — 2026-12
+## 1.0.1 (December 2026)
 
 Security review before the public announcement.
 
@@ -23,7 +30,7 @@ Security review before the public announcement.
 - `build-pdf.mjs` finds Chrome on Windows and Linux like the other scripts.
 - Added `SECURITY.md`; README states precisely what is and isn't written to the site.
 
-## 1.0.0 — 2026-12
+## 1.0.0 (December 2026)
 
 First public release.
 

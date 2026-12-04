@@ -1,63 +1,61 @@
 # WordPress Client Guide
 
-**A Claude Code skill that writes the "how to update your website" manual for your clients, with real, annotated screenshots of *their* WordPress admin.**
+Una skill per Claude Code che prepara il manuale d'uso del sito per i clienti: un PDF con gli screenshot del loro pannello WordPress e un numero su ogni punto da cliccare.
 
-🇮🇹 [Leggi in italiano](README.it.md)
+[English version](README.en.md)
 
-You hand over a site, and a week later the client asks how to change the opening hours, where the footer is, why the bold button disappeared. This skill turns that into a short, friendly PDF: one chapter per task they actually do, numbered steps, and a screenshot of their own admin where the same numbers show exactly what to click.
+Dopo la consegna di un sito arrivano sempre le stesse domande: come si cambia l'orario, dov'è il footer, come si aggiunge una foto alla galleria. Questa skill scrive le risposte in una guida fatta sul sito di quel cliente, con le sue pagine e i suoi campi.
 
-![Pages of a generated guide](docs/images/preview-pages.jpg)
+![Alcune pagine di una guida generata](docs/images/anteprima-pagine.jpg)
 
-Example: [Aurora-Flowers-guide.pdf](examples/aurora-flowers/Aurora-Flowers-guide.pdf), an 11-page guide for a fictional flower shop running stock WordPress.
+Un esempio completo è in [examples/fiori-aurora](examples/fiori-aurora/Guida-Fiori-Aurora.pdf): la guida per un negozio di fiori inventato, su un WordPress appena installato.
 
----
+L'ho provata su quattro siti: un tema a blocchi con blocchi personalizzati, un tema classico con ACF, un sito con Elementor e WPML, e il WordPress di esempio.
 
-## What it does
+## Come funziona
 
-1. **Checks your setup.** Node, Chrome, the site, the login: anything missing is reported in plain words before you start.
-2. **Explores the admin on its own.** It signs in with the account you give it and maps what the client can actually edit: pages and the blocks they use, custom blocks and their fields, ACF fields (sections, repeaters, flexible content), custom boxes, pages built with Elementor and their widgets, theme option pages, custom content types, header and footer. It sees only what *that role* sees, so the guide never describes a menu the client doesn't have.
-3. **Reads your theme, if you have the code.** It checks what the admin can't tell: a field that the templates never use, a switch that shows a banner, a text that is hard-coded. *In a real test it caught a home-page field that did nothing at all, and pointed the client to the switch that actually controls the slider.*
-4. **Takes the screenshots.** It opens each screen in an invisible Chrome window, draws numbered boxes on what to click, hides admin notices, blurs personal data, and checks every image.
-5. **Writes and lays out the guide.** A clean Material Design 3 layout with the client's logo and a palette generated from their brand colour, in the client's language. The output is an A4 PDF, ready to send or print.
+1. Controlla che ci siano Node e Chrome, che il sito risponda e che l'accesso funzioni. Se manca qualcosa lo dice prima di cominciare.
+2. Entra nel pannello con l'account che le dai e guarda cosa può modificare quel ruolo: pagine, blocchi, campi ACF, riquadri personalizzati, moduli di Elementor, tipi di contenuto, pagine di opzioni, header e footer. Un editor non vede il menu Aspetto, quindi nella sua guida quel capitolo non c'è.
+3. Se nel progetto c'è il codice del tema, lo legge per capire cosa fanno i campi. In una prova ha trovato un campo della home che il tema non usava più. Lo slider dipendeva da un interruttore nelle schede dei progetti, e nella guida è finito quello.
+4. Fa gli screenshot con Chrome senza finestra, mette un numero su ogni punto da cliccare, nasconde gli avvisi del pannello e sfoca i dati personali.
+5. Scrive la guida nella lingua del cliente e la impagina in A4, con il suo logo e una palette ricavata dal colore del brand.
 
-It never saves anything on the site: it opens editors, adds unsaved demo items to show a step, and moves on.
+Durante il lavoro non salva contenuti sul sito.
 
-![An annotated screenshot](docs/images/annotated-screenshot.jpg)
+![Uno screenshot con i punti numerati](docs/images/screenshot-annotato.jpg)
 
-## Requirements
+## Cosa serve
 
-| You need | Notes |
+| Requisito | Note |
 | --- | --- |
-| [Claude Code](https://claude.com/claude-code) | Terminal, desktop app or IDE extension, running on your computer. The skill drives a browser and talks to your site, so it doesn't run in Claude.ai chat. |
-| [Node.js](https://nodejs.org) 22 or newer | Used by the scripts. Nothing to `npm install`. |
-| Google Chrome, or another Chromium browser | Chrome, Chromium and Edge are found automatically; for others set `CHROME_PATH` to the browser executable. |
-| A WordPress site your computer can reach | Local (Local, MAMP, Docker, wp-env…), staging, or live. WordPress 6.x or newer. Tested on block themes, classic themes, ACF, custom metaboxes and Elementor. |
-| An account to sign in with | Best: a **temporary account with the same role as your client**, deleted when the guide is done (see below). |
-| *Optional:* the theme code | A local folder or repo. Makes the guide more precise (see step 3 above). |
-| *Optional:* macOS | For the page previews Claude uses to check the layout. On Windows and Linux install `poppler` (`pdftoppm`) or open the PDF to check it. |
+| [Claude Code](https://claude.com/claude-code) | Sul tuo computer: terminale, app desktop o estensione per l'editor. Nella chat di Claude.ai non funziona, perché la skill deve aprire un browser e raggiungere il tuo sito. |
+| [Node.js](https://nodejs.org) 22 o successivo | Lo usano gli script. Non c'è niente da installare con npm. |
+| Chrome, Chromium o Edge | Vengono trovati da soli. Per un altro browser Chromium imposta `CHROME_PATH`. |
+| Un sito WordPress raggiungibile dal tuo computer | In locale, in staging oppure online. WordPress 6 o successivo. |
+| Un account con cui entrare | Meglio uno temporaneo, con lo stesso ruolo del cliente. |
+| Il codice del tema (facoltativo) | Serve per il punto 3 qui sopra. |
+| macOS (facoltativo) | Per le anteprime con cui Claude controlla l'impaginazione. Su Windows e Linux si può installare `poppler`, oppure aprire il PDF. |
 
-## Install
+## Installazione
 
-In Claude Code, add the marketplace and install the plugin:
+In Claude Code:
 
 ```text
 /plugin marketplace add flbanca/wp-client-guide
 /plugin install wp-client-guide@flbanca
 ```
 
-Or from your terminal:
+Dal terminale i comandi sono gli stessi, preceduti da `claude`:
 
 ```bash
 claude plugin marketplace add flbanca/wp-client-guide
 claude plugin install wp-client-guide@flbanca
 ```
 
-To update later: `claude plugin marketplace update flbanca`, then `claude plugin update wp-client-guide@flbanca`. To remove it: `claude plugin uninstall wp-client-guide@flbanca`.
+Per aggiornare si usa `claude plugin marketplace update flbanca` e poi `claude plugin update wp-client-guide@flbanca`. Per toglierla, `claude plugin uninstall wp-client-guide@flbanca`.
 
 <details>
-<summary>Manual install (without the plugin system)</summary>
-
-Copy the skill folder into your personal skills:
+<summary>Installazione a mano</summary>
 
 ```bash
 git clone https://github.com/flbanca/wp-client-guide.git
@@ -65,21 +63,21 @@ mkdir -p ~/.claude/skills
 cp -r wp-client-guide/plugins/wp-client-guide/skills/wp-client-guide ~/.claude/skills/
 ```
 
-Restart Claude Code. To install it for one project only, copy it to `.claude/skills/` inside that project instead.
+Poi riavvia Claude Code. Per usarla in un solo progetto, copia la cartella in `.claude/skills/` dentro il progetto.
 </details>
 
-## Use
+## Uso
 
-### 1. Create a temporary account for the guide
+### 1. Crea un account temporaneo
 
-In the client's WordPress admin (staging or a local copy is best): **Users → Add User**.
+Nel pannello WordPress vai su Utenti → Aggiungi utente. Se puoi, fallo su una copia di staging o locale.
 
-- **Role:** the same as your client's (often *Editor* or *Administrator*). The screenshots will show exactly what that role sees.
-- **Display name:** something neutral, like the client's first name: it appears in the admin bar on every screenshot.
-- **Language** (in the user's profile): the client's language, so the screenshots show the labels they know.
-- No two-factor authentication or login captcha on this account: they can't be automated.
+- Dagli lo stesso ruolo del cliente, di solito Editore o Amministratore. Gli screenshot mostrano quello che vede quel ruolo.
+- Come nome visualizzato scegli il nome del cliente o una parola neutra. Compare nella barra in alto di ogni screenshot.
+- Nel profilo imposta la lingua del cliente, così le voci del pannello sono quelle che conosce.
+- Non attivare l'autenticazione a due fattori e non usare un accesso con captcha: lo script non li supera.
 
-Then save its password in a file that only you can read, in the folder where you'll work. On macOS or Linux:
+Salva la password in un file che puoi leggere solo tu, nella cartella dove lavorerai. Su macOS e Linux:
 
 ```bash
 umask 077
@@ -87,86 +85,89 @@ printf "Password: "; stty -echo; IFS= read -r pw; stty echo; echo
 printf '%s' "$pw" > .guide-password; unset pw
 ```
 
-The skill tells Claude never to read or print this file: the scripts use it directly. Don't commit it (it's in `.gitignore`).
+Gli script leggono il file da soli, e la skill dice a Claude di non aprirlo. Non va messo nel repository: è già nel `.gitignore`.
 
-### 2. Ask Claude
+### 2. Chiedi la guida a Claude
 
-Open Claude Code in your project (ideally the one with the theme code) and ask, in your own words. For example:
+Apri Claude Code nella cartella del progetto, se possibile quella con il codice del tema, e scrivi la richiesta come ti viene. Per esempio:
 
-> Make a guide for my client Giulia on how to update her site. The site is https://staging.example.com, use the account `guide-giulia` with the password in `.guide-password`. She keeps asking how to change the opening hours and the photos in the gallery. Her brand colour is #3f7d58 and the logo is in the theme folder. Write it in Italian.
+> Prepara una guida per la mia cliente Giulia su come aggiornare il suo sito. Il sito è https://staging.example.com, usa l'account `guida-giulia` con la password in `.guide-password`. Mi chiede sempre come cambiare l'orario e le foto della galleria. Il colore del brand è #3f7d58 e il logo è nella cartella del tema. Scrivila in italiano.
 
-Claude will:
+Claude fa il controllo iniziale, esplora il pannello e ti propone i capitoli. Poi fa gli screenshot e li guarda uno per uno, scrive la guida, genera il PDF e ne controlla le pagine. Alla fine ti dice cosa ha dato per scontato e cosa non è riuscito a verificare.
 
-1. run the setup check and tell you if anything is missing;
-2. explore the admin and propose the chapters;
-3. take the screenshots and look at each one;
-4. write the guide, build the PDF and check its pages;
-5. tell you what it covers, what it assumed and what it couldn't verify.
+Su un sito semplice servono 10 o 20 minuti. Su un pannello lento, con molti tipi di contenuto, la sola esplorazione può prenderne una decina.
 
-A guide for a typical site takes Claude about 10–20 minutes, depending mostly on how fast your site loads its admin pages.
+### 3. Alla fine
 
-### 3. Clean up
+Cancella l'account temporaneo e il file `.guide-password`. Tieni nel progetto `shots.mjs` e `guide.html`: quando il sito cambia puoi chiedere a Claude di rifare gli screenshot e aggiornare la guida.
 
-Delete the temporary account and the `.guide-password` file. Keep the generated `shots.mjs` and `guide.html` with your project: after the next change to the site, ask Claude to re-run them and the guide updates itself.
+## Personalizzazione
 
-## Customise
+La guida prende dal cliente il logo e un colore. Impaginazione, font e icone restano uguali per tutti, in stile Material Design 3.
 
-- **Brand:** the client's logo and one colour. Everything else (layout, fonts, icons) stays the same for every client, so the guide reads like a proper manual.
-- **Language:** whatever language you ask for. The screenshots follow the language of the account's profile.
-- **Your own look:** the Material theme lives in `assets/themes/material/`. Copy it, change `guide.css`, and ask Claude to use your theme instead.
+La lingua è quella che chiedi. Gli screenshot seguono la lingua impostata nel profilo dell'account.
 
-## What's inside
+Il tema grafico è in `assets/themes/material/`. Se vuoi il tuo, copia la cartella, modifica `guide.css` e di' a Claude di usare quella.
+
+## Contenuto del repository
 
 ```text
 plugins/wp-client-guide/skills/wp-client-guide/
-├── SKILL.md                 how Claude runs the whole process
+├── SKILL.md                 le istruzioni che Claude segue
 ├── scripts/
-│   ├── doctor.mjs           setup check
-│   ├── inventory.mjs        explores the admin and writes inventory.md
-│   ├── capture.mjs          annotated screenshots from a list of shots
-│   ├── theme.mjs            Material 3 palette from the brand colour
-│   ├── build-pdf.mjs        HTML → A4 PDF with page numbers
-│   └── preview-pages.swift  page previews (macOS)
-├── assets/                  guide template, Material theme, fonts, icons
-├── references/              screenshot recipes and writing guidelines
-└── examples/aurora-flowers/ a complete example
+│   ├── doctor.mjs           controllo iniziale
+│   ├── inventory.mjs        esplora il pannello e scrive inventory.md
+│   ├── capture.mjs          screenshot con i punti numerati
+│   ├── theme.mjs            palette dal colore del brand
+│   ├── build-pdf.mjs        da HTML a PDF A4
+│   └── preview-pages.swift  anteprime delle pagine (macOS)
+├── assets/                  modello della guida, tema, font, icone
+├── references/              ricette per gli screenshot e regole di scrittura
+└── examples/                gli esempi
 ```
 
-You can also run the scripts yourself, for example `node scripts/doctor.mjs --url https://staging.example.com --user guide-giulia --password-file .guide-password`.
+Gli script si possono lanciare anche a mano. Per esempio:
 
-## Privacy and safety
+```bash
+node scripts/doctor.mjs --url https://staging.example.com --user guida-giulia --password-file .guide-password
+```
 
-**What stays on your computer**
+## Privacy e sicurezza
 
-- Everything runs locally. The scripts connect only to your WordPress site; fonts and icons are bundled, and Chrome runs with its own background traffic (updates, sync, telemetry) switched off.
-- The password stays in your file. The scripts read it directly; it never goes into a config file or a command line, and the skill tells Claude not to read it.
-- The browser is driven through a private channel, not a network port, and uses a throw-away profile that is deleted at the end.
+### Sul tuo computer
 
-**What happens on the site**
+Gli script si collegano solo al tuo sito WordPress. Font e icone sono nel repository e Chrome parte con aggiornamenti, sincronizzazione e telemetria disattivati.
 
-- No content is changed or saved. "Add new" screens are never opened (WordPress creates a draft as soon as they load), autosave is switched off on every screen, and the scripts log out when they finish.
-- What they do leave is tied to the temporary account: its editor preferences, and a short "currently editing" lock on the entries they open. Delete the account and they're gone.
-- The password is sent only to the login form on your site's own address. On a plain `http://` address that isn't local, the scripts refuse to send it.
+La password resta nel file. Non viene scritta nei file di configurazione né passata nei comandi.
 
-**What you should do**
+Chrome viene comandato attraverso un canale privato e usa un profilo temporaneo, cancellato a fine lavoro.
 
-- Use a staging or local copy when you can, and a temporary account with the client's role. Delete the account and the `.guide-password` file at the end.
-- Look at the PDF before sending it: screenshots show whatever is in the admin. Real messages and customer data are blurred or cropped, but you know best what is confidential.
-- The `inventory/` folder the skill creates can name real people and customers. Don't commit it.
-- `shots.mjs` is code: it runs on your computer and inside the logged-in admin. Use the ones Claude writes for your site, and read any you get from someone else before running it.
+### Sul sito
 
-Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
+I contenuti non vengono modificati. Le schermate "Aggiungi nuovo" non vengono aperte, perché WordPress crea una bozza appena si caricano. Il salvataggio automatico è disattivato su ogni schermata e a fine lavoro lo script esce dal sito.
 
-## Limitations
+Restano due tracce legate all'account temporaneo: le preferenze dell'editor e, per qualche minuto, il blocco "in modifica" sui contenuti aperti. Cancellando l'account spariscono.
 
-- Logins behind a captcha, two-factor authentication or a custom login URL can't be automated. Use an account without them, or (on a local site with WP-CLI) a login cookie: see `references/shots.md`.
-- Elementor is supported (pages built with it are detected, their widgets listed, and the builder can be captured), tested on one real site so far. Other page builders (Divi, WPBakery, Bricks…) are only detected: screenshots there need more manual work.
-- Tested on macOS. The scripts are written to work on Windows and Linux, but haven't been tested there yet.
+La password viene inviata solo al modulo di accesso che sta sull'indirizzo del sito. Se il sito è in `http://` e non è locale, lo script si rifiuta di inviarla.
 
-Found a problem or tried it on a site it struggles with? [Open an issue](https://github.com/flbanca/wp-client-guide/issues).
+### Cosa resta da fare a te
 
-## License
+- Guarda il PDF prima di mandarlo. Gli screenshot mostrano quello che c'è nel pannello: messaggi e dati dei clienti vengono sfocati, ma cosa è riservato lo sai tu.
+- Non mettere nel repository la cartella `inventory/` creata dalla skill. Può contenere nomi di persone.
+- `shots.mjs` è codice che gira sul tuo computer e dentro il pannello già autenticato. Se ne ricevi uno da altri, leggilo prima di eseguirlo.
 
-[MIT](LICENSE) © Francesca Labanca. Bundled fonts, icons and the colour library keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Per segnalare un problema di sicurezza in privato c'è [SECURITY.md](SECURITY.md).
 
-Not affiliated with Google, Automattic or the WordPress Foundation.
+## Limiti
+
+- Gli accessi con captcha, autenticazione a due fattori o indirizzo di login personalizzato non sono automatizzabili. Serve un account che non li usa. Su un sito locale con WP-CLI si può usare un cookie di accesso, come spiegato in `references/shots.md`.
+- Elementor è supportato ed è stato provato su un solo sito. Divi, WPBakery, Bricks e gli altri page builder vengono riconosciuti, ma gli screenshot vanno impostati a mano.
+- È stata provata su macOS. Su Windows e Linux dovrebbe funzionare, ma non l'ho ancora verificato.
+
+Se la provi su un sito dove fa fatica, [apri una segnalazione](https://github.com/flbanca/wp-client-guide/issues).
+
+## Licenza
+
+[MIT](LICENSE), Francesca Labanca. Font, icone e libreria dei colori hanno licenze proprie, elencate in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Il progetto non è collegato a Google, Automattic o alla WordPress Foundation.

@@ -1,6 +1,6 @@
 ---
 name: wp-client-guide
-description: Produce a printable PDF guide that teaches a non-technical client how to update their own WordPress site, with real annotated screenshots of their admin (numbered highlight boxes) captured automatically with headless Chrome. Works from just the site URL and a login (local, staging or live): it explores the admin itself to find what the client can edit, and reads the theme code too when it's available. Use this whenever someone building or maintaining a WordPress site wants a manual, handbook, tutorial, "istruzioni", "guida per il cliente", training document or step-by-step how-to for the site owner or editors — e.g. "make the client a guide on how to change texts and photos", "prepara una guida con gli screenshot per la cliente", "the client keeps asking how to edit the footer, write it down for them" — even if they don't mention screenshots or PDF. Also use it to refresh an existing client guide after the site changed.
+description: Produce a printable PDF guide that teaches a non-technical client how to update their own WordPress site, with real annotated screenshots of their admin (numbered highlight boxes) captured automatically with headless Chrome. Works from just the site URL and a login (local, staging or live): it explores the admin itself to find what the client can edit, and reads the theme code too when it's available. Use this whenever someone building or maintaining a WordPress site wants a manual, handbook, tutorial, "istruzioni", "guida per il cliente", training document or step-by-step how-to for the site owner or editors, e.g. "make the client a guide on how to change texts and photos", "prepara una guida con gli screenshot per la cliente", "the client keeps asking how to edit the footer, write it down for them", even if they don't mention screenshots or PDF. Also use it to refresh an existing client guide after the site changed.
 license: MIT
 compatibility: Claude Code on a computer that can reach the WordPress site (local, staging or live), with Node.js 22+ and Google Chrome or another Chromium browser.
 ---
@@ -37,7 +37,7 @@ Everything else the skill finds out on its own:
 | `assets/themes/material/` + `assets/guide-template.html` | Default look: Material Design 3 (Roboto, Material Symbols icons, tonal surfaces, chips for on-screen labels), all bundled, so it builds offline. |
 | `scripts/build-pdf.mjs` | HTML → A4 PDF with page numbers. |
 | `scripts/preview-pages.swift` | macOS: contact sheets (6 pages per image) to check pagination. Elsewhere `pdftoppm -r 50 -jpeg`. |
-| `examples/aurora-flowers/` | A complete example (fictional flower shop, stock WordPress) to calibrate tone, length and selectors. |
+| `examples/aurora-flowers/`, `examples/fiori-aurora/` | The same complete example in English and in Italian (fictional flower shop, stock WordPress), to calibrate tone, length and selectors. |
 
 Requirements: Node 22+, Google Chrome or another Chromium browser (`CHROME_PATH`). No npm install. Logins with a captcha or two-factor prompt can't be automated: use an account without them, or cookies.
 
@@ -111,7 +111,7 @@ Every line should read `ok`; fix `WARN`/`ERROR` lines and re-run just those. The
 
 ### 5. Write the guide
 
-Start from `guide.html` (the template). Structure, tone and markup: `references/writing.md`. In short: cover → "before you start" (log in, save, preview, undo, revisions) + contents → one chapter per task → "better left alone". Each chapter: a lead sentence on where it lives, numbered steps whose `<span class="n">N</span>` matches the highlights, the screenshot, at most one or two tip/warning boxes. On-screen labels exactly as in the screenshots, as `<span class="ui">` chips.
+Start from `guide.html` (the template). Structure, tone and markup: `references/writing.md`, including its "Write like a person" list: the text must not read as machine-written. In short: cover → "before you start" (log in, save, preview, undo, revisions) + contents → one chapter per task → "better left alone". Each chapter: a lead sentence on where it lives, numbered steps whose `<span class="n">N</span>` matches the highlights, the screenshot, at most one or two tip/warning boxes. On-screen labels exactly as in the screenshots, as `<span class="ui">` chips.
 
 ### 6. Build, check, deliver
 

@@ -99,7 +99,7 @@ if (!canLogin) {
       return r.ok ? r.json() : null;
     })()`);
     const role = me?.roles?.join(", ") || "unknown";
-    check(true, `Login ok as "${me?.username || cfg.user || "(cookie)"}" — role: ${role}, admin language: ${me?.locale || "?"}`);
+    check(true, `Login ok as "${me?.username || cfg.user || "(cookie)"}", role: ${role}, admin language: ${me?.locale || "?"}`);
     if (me && !me.roles?.includes("administrator")) {
       check(true, "Non-admin account: screenshots show exactly what this role sees", "", false);
     }

@@ -296,9 +296,16 @@ export const READY_EDITOR = `
       p.set(scope, 'welcomeGuidePage', false);
     }
   } catch (e) {}
-  document.querySelectorAll('.components-modal__screen-overlay').forEach((m) => {
-    const b = m.querySelector('button[aria-label]'); if (b) b.click();
-  });
+  // A brand-new account (every temporary one) gets the "Welcome to the editor" tour on its first visit.
+  // Turning the preference off doesn't always unmount it in time, so close whatever guide is on screen.
+  for (let i = 0; i < 8; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    const guide = document.querySelector('.components-guide, .edit-post-welcome-guide, .edit-site-welcome-guide, .components-modal__screen-overlay');
+    if (!guide) { if (i >= 3) break; continue; }
+    const close = guide.querySelector('.components-modal__header button, button[aria-label="Close"], button[aria-label="Chiudi"]') || guide.querySelector('button[aria-label]');
+    if (close) close.click();
+    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+  }
   return true;
 })()
 `;

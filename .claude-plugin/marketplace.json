@@ -5,13 +5,13 @@
     "url": "https://github.com/flbanca"
   },
   "metadata": {
-    "description": "Claude Code plugins for people who build WordPress sites for clients."
+    "description": "Plugin per Claude Code per chi realizza siti WordPress per i clienti."
   },
   "plugins": [
     {
       "name": "wp-client-guide",
       "source": "./plugins/wp-client-guide",
-      "description": "Printable WordPress client guides with real, annotated screenshots of the client's admin."
+      "description": "Manuale d'uso del sito WordPress per i clienti, in PDF con screenshot annotati del pannello."
     }
   ]
 }
