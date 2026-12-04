@@ -26,7 +26,7 @@ Il PDF arriva nella stessa cartella. I dettagli di ogni passo sono più sotto.
 2. Entra nel pannello con l'account che le dai e guarda cosa può modificare quel ruolo: pagine, blocchi, campi ACF, riquadri personalizzati, moduli di Elementor, tipi di contenuto, pagine di opzioni, header e footer. Un editor non vede il menu Aspetto, quindi nella sua guida quel capitolo non c'è.
 3. Se nel progetto c'è il codice del tema, lo legge per capire cosa fanno i campi. In una prova ha trovato un campo della home che il tema non usava più. Lo slider dipendeva da un interruttore nelle schede dei progetti, e nella guida è finito quello.
 4. Fa gli screenshot con Chrome senza finestra, mette un numero su ogni punto da cliccare, nasconde gli avvisi del pannello e sfoca i dati personali.
-5. Scrive la guida nella lingua del cliente e la impagina in A4, con il suo logo e una palette ricavata dal colore del brand.
+5. Scrive la guida nella lingua del cliente e la impagina in A4, con il suo logo e una palette ricavata dal colore del brand. Un capitolo spiega come rimediare a una modifica sbagliata, con i soli rimedi che esistono su quel sito: revisioni, cestino, e cosa invece non si recupera.
 
 Durante il lavoro non salva contenuti sul sito.
 
@@ -115,6 +115,8 @@ Claude fa il controllo iniziale, esplora il pannello e ti propone i capitoli. Po
 Su un sito semplice servono 10 o 20 minuti. Su un pannello lento, con molti tipi di contenuto, la sola esplorazione può prenderne una decina.
 
 ### 3. Alla fine
+
+Prima di mandare la guida, falla provare: chiedi al cliente di fare una o due modifiche seguendo solo il PDF, senza aiuto, e segnati dove si ferma. I passaggi che sembrano ovvi a chi ha costruito il sito sono spesso quelli che mancano. Con quegli appunti Claude corregge la guida in pochi minuti.
 
 Cancella l'account temporaneo e il file `.guide-password`. Tieni nel progetto `shots.mjs` e `guide.html`: quando il sito cambia puoi chiedere a Claude di rifare gli screenshot e aggiornare la guida.
 

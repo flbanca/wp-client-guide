@@ -92,6 +92,8 @@ The `baseUrl` must be the site's own `siteurl` (e.g. `http://localhost:10010` as
 | Sidebar field of a selected block | `prepare: "await H.select('ns/block')"` + `H.label('Field label')` |
 | Whole sidebar panel | `H.label('Field label').closest('.components-panel__body')` |
 | Settings field row (cropped) | `highlights: ["H.t('#option_id')"]`, `clip: "H.t('#option_id').closest('tr')"`, `pad: 40` |
+| Revisions entry in the editor sidebar | `H.all('.editor-post-panel__row').find((r) => r.textContent.trim().startsWith('Revisions'))` (use the label in the admin language) |
+| Revisions screen | `url: "/wp-admin/revision.php?revision=<id>"`, `highlights: ["H.t('.revisions-controls .wp-slider')", "H.t('input.restore-revision')"]`. Pick an older revision: on the latest one the restore button is disabled |
 | Site editor nav item | `H.text('a, button, [role=button]', 'Patterns')` |
 
 Classic editor and custom fields (ACF and similar):

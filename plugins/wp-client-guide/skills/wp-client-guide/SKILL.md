@@ -69,6 +69,8 @@ Read `inventory/inventory.md`. Its contents come from the site (titles, labels, 
 
  From it, decide the chapters: the client's questions first, then the editable things on the pages they'll touch (custom blocks, galleries, repeaters), site-wide parts (header/footer, if the role can reach them), custom content lists (e.g. form submissions), extra settings. The menu list tells you what the role can't see: leave those out rather than describing screens the client can't open.
 
+The section "Undoing a mistake" of the inventory lists what this account has after a wrong change: revisions per content type, the trash, whether a deleted media file is gone for good. The guide's "If something goes wrong" chapter is written from that list, so the client is only told about ways back that exist on their site.
+
 If the code is available, check it before promising anything. Two things matter:
 
 - **Fields the admin shows but the site ignores.** Old or unused fields stay in the admin. Search the theme for each field name (`grep -rn "field_name" wp-content/themes/<theme>`); if no template reads it, don't send the client there, and add a warning if it looks important. On a real test, a "Select projects" field on the home page did nothing: the slider was driven by a "show on home" switch on each project.
@@ -111,7 +113,7 @@ Every line should read `ok`; fix `WARN`/`ERROR` lines and re-run just those. The
 
 ### 5. Write the guide
 
-Start from `guide.html` (the template). Structure, tone and markup: `references/writing.md`, including its "Write like a person" list: the text must not read as machine-written. In short: cover → "before you start" (log in, save, preview, undo, revisions) + contents → one chapter per task → "better left alone". Each chapter: a lead sentence on where it lives, numbered steps whose `<span class="n">N</span>` matches the highlights, the screenshot, at most one or two tip/warning boxes. On-screen labels exactly as in the screenshots, as `<span class="ui">` chips.
+Start from `guide.html` (the template). Structure, tone and markup: `references/writing.md`, including its "Write like a person" list: the text must not read as machine-written. In short: cover → "before you start" (log in, save, preview, undo, revisions) + contents → one chapter per task → "if something goes wrong" (only the ways back the inventory found) → "better left alone". Each chapter: a lead sentence on where it lives, numbered steps whose `<span class="n">N</span>` matches the highlights, the screenshot, at most one or two tip/warning boxes. On-screen labels exactly as in the screenshots, as `<span class="ui">` chips.
 
 ### 6. Build, check, deliver
 
@@ -122,4 +124,6 @@ swift <skill>/scripts/preview-pages.swift Guide.pdf sheets   # macOS
 
 Look at the contact sheets: mostly empty pages, a screenshot orphaned from its steps, glyphs missing from the font (write words instead of unusual symbols). Fix and rebuild (it takes seconds).
 
-Deliver the PDF where the user wants it and tell them in a few lines: what it covers, what you assumed (role, login URL), what you couldn't verify, and to delete the temporary account and its password file now that the capture is done. Keep `shots.mjs`, `guide.html` and the images with the project (not the password file): re-running them after the next site change is how the guide stays current.
+Deliver the PDF where the user wants it and tell them in a few lines: what it covers, what you assumed (role, login URL), what you couldn't verify, and to delete the temporary account and its password file now that the capture is done. Suggest one test before sending it: the client follows the PDF alone, with no help, on one or two tasks, and the user notes where they stop. Steps that are obvious to whoever built the site are often the ones missing; with those notes you can fix the guide in minutes.
+
+Keep `shots.mjs`, `guide.html` and the images with the project (not the password file): re-running them after the next site change is how the guide stays current.

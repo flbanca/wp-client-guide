@@ -5,9 +5,16 @@ The reader runs a business (a nursery, a shop, a studio), not a website. They op
 ## Structure
 
 1. **Cover**: logo, a title that says what it is for ("How to update the Aurora Flowers website"), one sentence on what's inside, "prepared for <name> · <month year>".
-2. **Before you start** (one page): how to log in (URL + `/wp-admin`), and four habits as boxes: save, check the result, undo (the curved arrow / Cmd+Z), revisions for an error you already saved. Then the contents.
+2. **Before you start** (one page): how to log in (URL + `/wp-admin`), and four habits as boxes: save, check the result, undo (the curved arrow / Cmd+Z), revisions for an error you already saved (one line, pointing to the "If something goes wrong" chapter). Then the contents.
 3. **One chapter per task**, named by what the client wants to do ("Change a photo", "Add a person to the team"), not by WordPress concepts ("Media library", "Custom post types"). Order: most frequent and simplest first, then site-wide parts (header/footer), then admin-only things (form requests, settings).
-4. **What not to touch**: themes, plugins/updates, backup/migration plugins, page slugs, deleting whole sections, users. Say *why* in one clause, and that the developer handles it.
+4. **If something goes wrong** (one chapter, near the end). People who edit the site twice a year are held back by the fear of breaking it more than by not knowing where to click. Write it from the inventory's "Undoing a mistake" section and include only what exists for this role on this site:
+   - not saved yet: the undo arrow, or leave without saving;
+   - already saved: revisions, with a screenshot of the entry in the editor and one of the revisions screen (slider and restore button). If no entry has a saved version, check that revisions are on before writing about them;
+   - a deleted page or post: the trash and how to restore from it;
+   - what can't be undone, stated plainly: a media file deleted for good, option pages and settings (no revisions), fields that revisions don't keep. For those, tell the client to write down the old value before changing it;
+   - Elementor pages: its own History panel, not the WordPress revisions screen;
+   - one closing line: if you can't get back, stop and write to the developer, saying which page you were editing.
+5. **What not to touch**: themes, plugins/updates, backup/migration plugins, page slugs, deleting whole sections, users. Say *why* in one clause, and that the developer handles it.
 
 Typical length: 10 to 18 pages. If a chapter needs more than two screenshots, the task is probably two chapters.
 

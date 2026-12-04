@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 (December 2026)
+
+Both changes come from a comment on the LinkedIn post that announced the skill.
+
+- The guide has a chapter on undoing a wrong change. The inventory checks what the account has (revisions per content type, the trash, whether deleting a media file is permanent) and the chapter covers only that.
+- The README and the final message suggest a test with the client, who follows the PDF alone, before the guide is sent.
+- The Italian example has the new chapter. The English example doesn't yet.
+
 ## 1.2.1 (December 2026)
 
 - README: a three-step summary at the top, a simpler way to create the password file, and the PowerShell commands for Windows.

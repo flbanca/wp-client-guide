@@ -106,7 +106,7 @@ inv.contentTypes = [];
 const blockRe = /<!--\s+wp:([a-z0-9-]+(?:\/[a-z0-9-]+)?)/g;
 for (const [slug, t] of Object.entries(types.__error ? {} : types)) {
   if (skipTypes.has(slug) || !t.rest_base) continue;
-  const items = await rest(`/${t.rest_namespace || "wp/v2"}/${t.rest_base}?context=edit&per_page=100&_fields=id,title,slug,status,link,content`);
+  const items = await rest(`/${t.rest_namespace || "wp/v2"}/${t.rest_base}?context=edit&per_page=100&_fields=id,title,slug,status,link,content,_links`);
   if (items.__error) { inv.contentTypes.push({ slug, name: t.name, error: items.__error }); continue; }
   const entries = items.map((p) => {
     const raw = p.content?.raw || "";
@@ -118,9 +118,10 @@ for (const [slug, t] of Object.entries(types.__error ? {} : types)) {
       editUrl: `/wp-admin/post.php?post=${p.id}&action=edit`,
       blocks,
       classic: raw && !raw.includes("<!-- wp:"),
+      revisions: p._links?.["version-history"]?.[0]?.count ?? null,
     };
   });
-  inv.contentTypes.push({ slug, name: t.name, count: entries.length, entries });
+  inv.contentTypes.push({ slug, name: t.name, count: entries.length, supportsRevisions: !!t.supports?.revisions, entries });
 }
 
 // --- Registered block types (server-side) that aren't core
@@ -197,6 +198,8 @@ for (const item of inv.menu) {
       }).filter(Boolean),
       total: ((document.querySelector('.displaying-num') || {}).textContent || '').replace(/\\s+/g, ' ').trim(),
       rows: document.querySelectorAll('.wp-list-table tbody tr:not(.no-items)').length,
+      canTrash: !!document.querySelector('.wp-list-table .row-actions .trash a'),
+      trashView: ((document.querySelector('.subsubsub .trash a') || {}).textContent || '').replace(/\\s+/g, ' ').trim(),
       sample: [...document.querySelectorAll('.wp-list-table tbody tr:not(.no-items)')].slice(0, 20).map((tr) => {
         const a = tr.querySelector('a.row-title');
         const id = (tr.id || '').replace(/^post-/, '');
@@ -210,6 +213,18 @@ for (const item of inv.menu) {
     })`)),
   });
 }
+
+// --- Media library: is a deleted file gone for good? (It is, unless the site enables a media trash.)
+log("media library");
+try {
+  await goto(`${base}/wp-admin/upload.php?mode=list`);
+  inv.media = await evaluate(`({
+    visible: !!document.querySelector('.wp-list-table'),
+    canTrash: !!document.querySelector('.wp-list-table .row-actions .trash a'),
+    canDeleteForGood: !!document.querySelector('.wp-list-table .row-actions .delete a'),
+  })`);
+} catch (e) { inv.media = { error: String(e.message || e) }; }
+
 const builderOf = (states = []) => states.find((x) => /elementor|divi|beaver|wpbakery|bricks|oxygen/i.test(x)) || null;
 
 // --- Edit screens: which editor, and which boxes/fields below it (ACF, Yoast, Pods, Meta Box…)
@@ -571,6 +586,29 @@ if (inv.listScreens.length) {
   }
   L.push("");
 }
+// What the client can do after a mistake. Facts only: the guide's "if something goes wrong" chapter is built from this.
+L.push("## Undoing a mistake (what this account has)", "");
+for (const ct of inv.contentTypes) {
+  if (ct.error) continue;
+  const counts = ct.entries.map((e) => e.revisions).filter((n) => n != null);
+  const withRev = counts.filter((n) => n > 0).length;
+  const ls = inv.listScreens.find((x) => x.postType === ct.slug);
+  const rev = !ct.supportsRevisions ? "revisions: not supported by this content type"
+    : !counts.length ? "revisions: supported, none to check"
+    : withRev ? `revisions: yes (${withRev} of ${counts.length} entries have saved versions)`
+    : `revisions: supported, but none of the ${counts.length} entries has a saved version (never edited, or revisions are switched off on this site: check before promising them)`;
+  const trash = !ls ? "trash: list screen not in this account's menu" : ls.canTrash ? `trash: yes${ls.trashView ? `, view "${ls.trashView}"` : ", currently empty"}` : "trash: this account has no Trash action here";
+  L.push(`- **${ct.name}**: ${rev}; ${trash}`);
+}
+for (const ls of inv.listScreens.filter((x) => !inv.contentTypes.some((ct) => ct.slug === x.postType))) {
+  L.push(`- **${ls.menuLabel}**: revisions unknown (type hidden from the API, look for "Revisions" on its edit screen); ${ls.canTrash ? "trash: yes" : "trash: no Trash action for this account"}`);
+}
+if (inv.media?.visible) {
+  L.push(`- **Media library**: ${inv.media.canTrash ? "deleted files go to a trash" : inv.media.canDeleteForGood ? "deleting a file is permanent (no trash). Pages that used it lose the image" : "this account can't delete files"}`);
+}
+L.push("- Not covered by revisions: option pages, Settings, menus, widgets. Fields in custom boxes depend on the plugin (ACF keeps its post fields in revisions; a hand-made box usually doesn't): open a revision and look before writing it in the guide.");
+if (inv.editScreens?.some?.((e) => e.builder === "elementor") || inv.elementor?.length) L.push("- Elementor has its own History panel (Actions and Revisions) inside the builder; the WordPress revisions screen is not the place to send the client.");
+L.push("");
 if (inv.customSettings?.length) {
   L.push("## Extra fields in Settings → General", "");
   for (const s of inv.customSettings) L.push(`- ${s.label} (\`${s.name}\`)`);

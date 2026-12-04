@@ -26,7 +26,7 @@ The PDF is written to the same folder. Each step is explained further down.
 2. It signs in with the account you give it and looks at what that role can edit: pages, blocks, ACF fields, custom boxes, Elementor widgets, content types, option pages, header and footer. An editor has no Appearance menu, so their guide has no chapter about it.
 3. If the theme code is in the project, it reads it to find out what the fields do. In one test it found a field on the home page that the theme no longer used. The slider depended on a switch in each project, and that switch is what ended up in the guide.
 4. It takes the screenshots with a windowless Chrome, puts a number on every spot to click, hides admin notices and blurs personal data.
-5. It writes the guide in the client's language and lays it out on A4, with their logo and a palette derived from the brand colour.
+5. It writes the guide in the client's language and lays it out on A4, with their logo and a palette derived from the brand colour. One chapter explains how to undo a wrong change, with only the ways back that exist on that site: revisions, the trash, and what can't be recovered.
 
 It doesn't save content on the site while it works.
 
@@ -115,6 +115,8 @@ Claude runs the setup check, explores the admin and proposes the chapters. Then 
 A simple site takes 10 to 20 minutes. On a slow admin with many content types, the exploration alone can take about ten.
 
 ### 3. When you're done
+
+Before sending the guide, have it tried: ask the client to make one or two changes following only the PDF, with no help, and note where they stop. The steps that seem obvious to whoever built the site are often the missing ones. With those notes Claude can fix the guide in a few minutes.
 
 Delete the temporary account and the `.guide-password` file. Keep `shots.mjs` and `guide.html` in the project: when the site changes you can ask Claude to redo the screenshots and update the guide.
 
