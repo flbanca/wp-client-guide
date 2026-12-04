@@ -12,6 +12,14 @@ Un esempio completo è in [examples/fiori-aurora](examples/fiori-aurora/Guida-Fi
 
 L'ho provata su quattro siti: un tema a blocchi con blocchi personalizzati, un tema classico con ACF, un sito con Elementor e WPML, e il WordPress di esempio.
 
+## In breve
+
+1. Installa la skill in Claude Code con i due comandi della sezione [Installazione](#installazione).
+2. Crea sul sito un account temporaneo e salva la sua password nel file `.guide-password`, nella cartella del progetto.
+3. Apri Claude Code in quella cartella e chiedi la guida, indicando l'indirizzo del sito e il nome dell'account.
+
+Il PDF arriva nella stessa cartella. I dettagli di ogni passo sono più sotto.
+
 ## Come funziona
 
 1. Controlla che ci siano Node e Chrome, che il sito risponda e che l'accesso funzioni. Se manca qualcosa lo dice prima di cominciare.
@@ -28,8 +36,8 @@ Durante il lavoro non salva contenuti sul sito.
 
 | Requisito | Note |
 | --- | --- |
-| [Claude Code](https://claude.com/claude-code) | Sul tuo computer: terminale, app desktop o estensione per l'editor. Nella chat di Claude.ai non funziona, perché la skill deve aprire un browser e raggiungere il tuo sito. |
-| [Node.js](https://nodejs.org) 22 o successivo | Lo usano gli script. Non c'è niente da installare con npm. |
+| [Claude Code](https://claude.com/claude-code) | Sul tuo computer: terminale, app desktop o estensione per l'editor. Se non lo hai ancora, si scarica da quella pagina e richiede un account Claude. Nella chat di Claude.ai non funziona, perché la skill deve aprire un browser e raggiungere il tuo sito. |
+| [Node.js](https://nodejs.org) 22 o successivo | Lo usano gli script. Si scarica dal sito e si installa come un normale programma. Non c'è niente da installare con npm. |
 | Chrome, Chromium o Edge | Vengono trovati da soli. Per un altro browser Chromium imposta `CHROME_PATH`. |
 | Un sito WordPress raggiungibile dal tuo computer | In locale, in staging oppure online. WordPress 6 o successivo. |
 | Un account con cui entrare | Meglio uno temporaneo, con lo stesso ruolo del cliente. |
@@ -77,12 +85,21 @@ Nel pannello WordPress vai su Utenti → Aggiungi utente. Se puoi, fallo su una 
 - Nel profilo imposta la lingua del cliente, così le voci del pannello sono quelle che conosce.
 - Non attivare l'autenticazione a due fattori e non usare un accesso con captcha: lo script non li supera.
 
-Salva la password in un file che puoi leggere solo tu, nella cartella dove lavorerai. Su macOS e Linux:
+Poi salva la password in un file di nome `.guide-password`, nella cartella dove lavorerai. Il modo più semplice è crearlo con il tuo editor: una sola riga con la password, nient'altro.
+
+Se preferisci che la password non compaia sullo schermo e che il file sia leggibile solo da te, usa il terminale. Su macOS e Linux:
 
 ```bash
 umask 077
 printf "Password: "; stty -echo; IFS= read -r pw; stty echo; echo
 printf '%s' "$pw" > .guide-password; unset pw
+```
+
+Su Windows, in PowerShell:
+
+```powershell
+$pw = Read-Host "Password" -AsSecureString
+[IO.File]::WriteAllText("$PWD\.guide-password", [Net.NetworkCredential]::new("", $pw).Password)
 ```
 
 Gli script leggono il file da soli, e la skill dice a Claude di non aprirlo. Non va messo nel repository: è già nel `.gitignore`.

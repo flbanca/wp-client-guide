@@ -1,7 +1,7 @@
 {
   "name": "wp-client-guide",
   "description": "Prepara per i clienti il manuale d'uso del loro sito WordPress: un PDF con gli screenshot del pannello e i punti da cliccare numerati. / Client manual for a WordPress site, as a PDF with annotated screenshots of the admin.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": {
     "name": "Francesca Labanca",
     "url": "https://github.com/flbanca"

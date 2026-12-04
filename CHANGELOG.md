@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (December 2026)
+
+- README: a three-step summary at the top, a simpler way to create the password file, and the PowerShell commands for Windows.
+
 ## 1.2.0 (December 2026)
 
 - Italian is now the main language of the documentation; the English README is in `README.en.md`.
